@@ -1,6 +1,6 @@
 """SF Symbols icons, as SVG files in static/icons/.
 
-Templates call {{ sf('leaf.fill') }} to place one inline; it takes the text's
+Templates call {{ sf('camera.macro') }} to place one inline; it takes the text's
 size and color. The SVGs are drawn from the SF Pro font, not the font itself,
 because Safari won't let pages use fonts the user installed.
 
@@ -14,7 +14,7 @@ from markupsafe import Markup
 ICON_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'icons')
 
 SYMBOLS = {
-    'leaf.fill': 0x100973,
+    'camera.macro': 0x101082,
     'play.fill': 0x100284,
     'info.circle': 0x100174,
     'checkmark.circle.fill': 0x100063,
