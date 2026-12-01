@@ -10,7 +10,7 @@ from wtforms.validators import DataRequired
 from sklearn.model_selection import train_test_split
 from PIL import Image
 from functools import wraps
-import os, glob, uuid, base64, cv2, pandas as pd, numpy as np, time, keras, tensorflow as tf
+import os, glob, uuid, base64, random, cv2, pandas as pd, numpy as np, time, keras, tensorflow as tf
 
 class LabelForm(FlaskForm):
     choice = RadioField(u'Label', choices=[(0, u'Healthy'), (1, u'Unhealthy')], validators = [DataRequired(message='Cannot be empty')])
@@ -38,6 +38,38 @@ def prune_old_models():
                 os.remove(path)
         except FileNotFoundError:
             pass
+
+BATCH_SIZE = 10   # images per round of labeling
+POOL_SIZE = 200   # unlabeled images the model scores when picking the next round
+
+def load_images(names):
+    """Load dataset images as model input: float32, shape (n, 256, 256, 3), scaled to 0-1."""
+    folder = os.path.join(os.path.dirname(__file__), 'static', 'imgHandheld')
+    return np.array([
+        np.array(Image.open(os.path.join(folder, name)).convert('RGB').resize((256, 256)), dtype=np.float32) / 255.0
+        for name in names
+    ])
+
+def next_batch():
+    """Pick the next images to label and remove them from the unlabeled pool.
+
+    The first round is random, because the model hasn't learned anything yet. After
+    that, the model scores a random sample of unlabeled images, and the user labels
+    the ones it's least sure about (prediction closest to 0.5). This is uncertainty
+    sampling, a simple form of active learning: labels go where they teach the most.
+    """
+    x_train = session['x_train']
+    if not session.get('x_user'):
+        batch = x_train[-BATCH_SIZE:]  # x_train is already shuffled
+    else:
+        pool = random.sample(x_train, min(POOL_SIZE, len(x_train)))
+        model = keras.models.load_model(model_path())
+        probs = model.predict(load_images(pool), verbose=0).flatten()
+        least_sure = np.argsort(np.abs(probs - 0.5))[:BATCH_SIZE]
+        batch = [pool[i] for i in least_sure]
+    chosen = set(batch)
+    session['x_train'] = [name for name in x_train if name not in chosen]
+    return batch
 
 def requires_session(view):
     """Send visitors without a training session to the home page, which starts one."""
@@ -77,7 +109,9 @@ def home():
         else:
             labels.append(1)
 
-    session['x_train'], session['x_test'], session['y_train'], session['y_test'] = train_test_split(images, labels, test_size=0.1, random_state=int(time.time()))
+    # x_train is the unlabeled pool the user labels from; its dataset labels aren't used.
+    # The test set keeps its dataset labels so the model's accuracy can be measured.
+    session['x_train'], session['x_test'], _, session['y_test'] = train_test_split(images, labels, test_size=0.1, random_state=int(time.time()))
 
     # step 2 - create model, compile model, save bare model to static
     inputLayer = keras.Input(shape=(256, 256, 3), name='input_layer')
@@ -120,18 +154,17 @@ def label():
     # step 1 - the requires_session check makes sure the user started at home
     form = LabelForm()
 
-    # step 2 - clear cookies necessary for labeling
+    # step 2 - start a new round of labels if one isn't in progress
     if 'form_images' not in session or 'form_labels' not in session:
-        session['form_images'] = session['x_train'][-10:]
-        session['form_labels'] = session['y_train'][-10:]
-        session['x_train'] = session['x_train'][:-10]
-        session['y_train'] = session['y_train'][:-10]
+        if not session['x_train']:
+            return redirect(url_for('final'))  # every image has been labeled
         if 'x_user' not in session or 'y_user' not in session:
             session['x_user'] = []
             session['y_user'] = []
+        batch = next_batch()
+        session['form_images'] = batch
+        session['form_labels'] = [None] * len(batch)
         session['counter'] = 0
-    elif len(session['form_images']) <= 0 or len(session['form_labels']) <= 0:
-        return redirect(url_for('final'))
 
     # step 3 - collect user inputs through form handling
     if form.validate_on_submit():
@@ -229,49 +262,18 @@ def intermediate():
 @app.route("/final.html", methods=["GET"])
 @requires_session
 def final():
-    # Load model
+    """
+    Shows what the model learned from the user's labels alone: its predictions on
+    the held-out test images, and its accuracy on them. No extra training happens here.
+    """
+    # Load the model as the user's labels left it
     model = keras.models.load_model(model_path())
-
-    # Load train image names and labels
-    x_train = session.get('x_train', [])
-    y_train = session.get('y_train', [])
-
-    # Process images and train model
-    batch_size = 10
-    train_len = len(x_train)
-
-    for i in range(0, train_len, batch_size):
-        batch_imgs = []
-        batch_labels = []
-
-        batch_x = x_train[i:i + batch_size]
-        batch_y = y_train[i:i + batch_size]
-
-        for img_name in batch_x:
-            img_path = os.path.join(os.path.dirname(__file__), 'static', 'imgHandheld', img_name)
-            img = Image.open(img_path).convert('RGB').resize((256, 256))
-            img_arr = np.array(img, dtype=np.float32) / 255.0
-            batch_imgs.append(img_arr)
-
-        batch_imgs = np.array(batch_imgs)
-        batch_labels = np.array(batch_y).astype(np.float32).reshape(-1, 1)
-
-        model.fit(batch_imgs, batch_labels, epochs=1, batch_size=len(batch_imgs), verbose=1)
-
-    model.save(model_path())
 
     # Load test image names and labels
     x_test = session['x_test']
     y_test = session['y_test']
 
-    test_imgs = []
-    for imgName in x_test:
-        imgPath = os.path.join(os.path.dirname(__file__), 'static', 'imgHandheld', imgName)
-        img = Image.open(imgPath).convert('RGB').resize((256, 256))
-        imgArr = np.array(img, dtype=np.float32) / 255.0
-        test_imgs.append(imgArr)
-
-    x_test_arr = np.array(test_imgs)
+    x_test_arr = load_images(x_test)
     y_test_arr = np.array(y_test).astype(np.int32).reshape(-1, 1)
 
     # Predict probabilities
@@ -308,7 +310,7 @@ def final():
     loss, accuracy = model.evaluate(x_test_arr, y_test_arr, verbose=0)
     confidence = f'{accuracy * 100:.2f}%'
 
-    return render_template('final.html', confidence=confidence, userH=userH, userU=userU, lenUH=lenUH,
+    return render_template('final.html', confidence=confidence, num_labels=len(user_data), userH=userH, userU=userU, lenUH=lenUH,
                            lenUU=lenUU, modelH=modelH, modelU=modelU, lenMH=lenMH, lenMU=lenMU,
                            percentH=percentH, percentU=percentU, probArrH=probArrH, probArrU=probArrU)
 
