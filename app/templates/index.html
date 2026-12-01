@@ -8,13 +8,13 @@
 {% block content %}
 
 <section class="corkboard">
-  <div class="cork">
-    <div class="note pinned">
+  <div class="cork board-grid">
+    <div class="note pinned intro tilt-left">
       <p class="brand"><span class="logo">{{ sf('leaf.fill') }}</span>Scarecrow AI</p>
       <h1>Teach a model to spot sick corn.</h1>
       <p class="lead">
-        Label photos of corn leaves as healthy or unhealthy, {{ batch_size }} at a time. A small model
-        learns from your answers alone, and you watch its accuracy change after every round.
+        Label corn leaves as healthy or unhealthy, {{ batch_size }} at a time, and watch a small model
+        learn from your answers alone.
       </p>
       <div class="actions">
         <a class="button primary large" href="{{ url_for('label') }}">{{ sf('play.fill') }}Start</a>
@@ -24,23 +24,23 @@
 
     <div class="prints">
       {% for url, label in hero %}
-      <figure class="pinned">
+      <figure class="pinned print {{ 'tilt-right' if loop.index in (1, 4) else 'tilt-left' }}">
         <img class="photo" src="{{ url }}" alt="A {{ label }} corn leaf from the dataset">
         <figcaption class="tag {{ label }}">{{ label|capitalize }}</figcaption>
       </figure>
       {% endfor %}
     </div>
 
-    <ol class="stickies">
-      <li class="sticky pinned">
+    <ol class="cards">
+      <li class="sticky pinned tilt-right">
         <h3>{{ sf('hand.tap.fill') }}1. Label</h3>
         <p>Look at {{ batch_size }} field photos and mark each leaf as healthy or unhealthy.</p>
       </li>
-      <li class="sticky pinned">
+      <li class="sticky pinned tilt-left">
         <h3>{{ sf('brain.head.profile') }}2. Train</h3>
         <p>The model trains on your labels, then picks the photos it's least sure about for your next round.</p>
       </li>
-      <li class="sticky pinned">
+      <li class="sticky pinned tilt-right">
         <h3>{{ sf('eye.fill') }}3. See what it learned</h3>
         <p>Check its accuracy on photos it has never seen, and a heatmap of where it looked.</p>
       </li>

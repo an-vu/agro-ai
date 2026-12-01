@@ -1,5 +1,23 @@
 // main.js — frontend logic shared by the pages
 
+// HOME and ABOUT: the cork board is laid out at one size and scaled down to fit
+// the window, so it keeps its proportions everywhere. Phones get a one-column
+// board from the stylesheet instead, at full size.
+const board = document.querySelector('.corkboard');
+
+if (board) {
+  const fitBoard = () => {
+    board.style.zoom = 1;
+    if (window.innerWidth <= 820) return;
+    const scale = Math.min(1,
+      (window.innerWidth - 40) / board.offsetWidth,
+      (window.innerHeight - 68) / board.offsetHeight);
+    board.style.zoom = scale;
+  };
+  fitBoard();
+  window.addEventListener('resize', fitBoard);
+}
+
 // FINAL.HTML: clicking a thumbnail opens it next to its Grad-CAM heatmap,
 // which highlights the parts of the photo that drove the model's prediction.
 const viewer = document.getElementById('viewer');

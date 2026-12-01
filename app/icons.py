@@ -26,6 +26,11 @@ SYMBOLS = {
     'arrow.counterclockwise': 0x100149,
     'chart.bar.fill': 0x10043F,
     'xmark': 0x100184,
+    'chevron.left': 0x100189,
+    'book.fill': 0x10025B,
+    'gearshape.2.fill': 0x10094F,
+    'photo.on.rectangle.angled': 0x1008F5,
+    'hammer.fill': 0x100645,
 }
 
 _cache = {}

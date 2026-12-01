@@ -1,6 +1,6 @@
 /* ==========================================================================
    Scarecrow AI
-   Late-2000s Mac materials in a warm palette: a linen desk, a silver toolbar,
+   Late-2000s Mac materials in a warm palette: a slate wool backdrop, a silver toolbar,
    paper panels with metal title strips, glossy buttons that press in, and
    photos in white frames. Green and red appear only to mean healthy and
    unhealthy; blue is the one main action. Two families (Lucida Grande for
@@ -9,7 +9,9 @@
 
 :root {
   /* Palette */
-  --bg: #E7E5E0;
+  --bg: #2F3A46;             /* winter slate, a dark gray-blue */
+  --on-linen: #EDEBE6;        /* text sitting right on the wool backdrop */
+  --on-linen-muted: #ABA9A3;
   --paper: #FBFAF8;
   --fg: #30302E;
   --muted: #62625E;
@@ -20,7 +22,9 @@
   --unhealthy: #EF3E36;
 
   /* Materials. Every gloss breaks around the middle, the way the era's controls did. */
-  --linen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M0 1h8M0 5h8' stroke='%23fff' stroke-opacity='.35'/%3E%3Cpath d='M1 0v8M5 0v8' stroke='%2330302E' stroke-opacity='.06'/%3E%3Cpath d='M0 3h8M3 0v8' stroke='%2330302E' stroke-opacity='.025'/%3E%3C/svg%3E");
+  /* Heathered wool in four noise layers: light flecks, dark flecks, soft fibers, and broad
+     blotches. Their tiles are 331, 293, 397 and 887 px, so it never visibly repeats. */
+  --wool: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='331' height='331'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.86 0 0 0 0 0.9 0 0 0 0 0.95 0 0 0 0.5 -0.21'/%3E%3CfeGaussianBlur stdDeviation='0.35'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23f%29'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='293' height='293'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='3' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.7 -0.3'/%3E%3CfeGaussianBlur stdDeviation='0.4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23f%29'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='397' height='397'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.05 .4' numOctaves='3' seed='13' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.9 0 0 0 0 0.93 0 0 0 0 1 0 0 0 0.22 -0.08'/%3E%3CfeGaussianBlur stdDeviation='0.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23f%29'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='887' height='887'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004' numOctaves='3' seed='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.5 -0.22'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23f%29'/%3E%3C/svg%3E");
   --cork: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .33 0 0 0 0 .2 0 0 0 0 .1 0 0 0 2.2 -1.1'/%3E%3C/filter%3E%3Cfilter id='b'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.45' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .96 0 0 0 0 .82 0 0 0 0 .62 0 0 0 2.4 -1.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23b)'/%3E%3C/svg%3E");
   --metal: linear-gradient(#fdfdfc, #ecebe7 45%, #e0ded9 50%, #d1cfc9);
   --silver: linear-gradient(#fff, #f9f8f6 44%, #ebe9e4 50%, #dedbd5);
@@ -31,6 +35,7 @@
   --red: linear-gradient(#f7a49e, #e8473f 46%, #c32c25 51%, #e3554d);
   --engrave: 0 1px 0 rgba(255, 255, 255, .85);   /* light text-shadow: letters pressed into the surface */
   --emboss: 0 -1px 0 rgba(0, 0, 0, .3);          /* dark text-shadow for white text on color */
+  --on-linen-shadow: 0 1px 1px rgba(0, 0, 0, .75); /* light text on the dark linen sits above it */
   --panel-shadow: inset 0 0 0 1px rgba(255, 255, 255, .85), 0 1px 3px rgba(48, 48, 46, .3), 0 12px 28px rgba(48, 48, 46, .12);
 
   /* Type */
@@ -65,7 +70,9 @@ body {
   flex-direction: column;
   min-height: 100vh;
   margin: 0;
-  background: var(--linen), var(--bg);
+  /* The wool stays put while the page scrolls, lit warmly from the top and darker at the edges */
+  background: var(--wool), radial-gradient(120% 90% at 50% 0%, rgba(255, 236, 214, .06), rgba(0, 0, 0, .3)), var(--bg);
+  background-attachment: fixed;
   color: var(--fg);
   font: 400 var(--size-body) / 1.5 var(--font);
 }
@@ -135,6 +142,8 @@ main {
 
 .section > h2 {
   margin-bottom: 20px;
+  color: var(--on-linen);
+  text-shadow: var(--on-linen-shadow);
 }
 
 .columns {
@@ -240,11 +249,11 @@ main {
 
 .site-footer {
   padding: 20px 0;
-  border-top: 1px solid var(--light-gray);
-  box-shadow: inset 0 1px rgba(255, 255, 255, .7);
-  color: var(--muted);
+  border-top: 1px solid rgba(0, 0, 0, .4);
+  box-shadow: inset 0 1px rgba(255, 255, 255, .06);
+  color: var(--on-linen-muted);
   font-size: var(--size-small);
-  text-shadow: var(--engrave);
+  text-shadow: var(--on-linen-shadow);
 }
 
 /* ----- Buttons ----- */
@@ -450,19 +459,28 @@ main {
   text-align: center;
 }
 
-/* ----- Home ----- */
+/* ----- Boards (home and about) ----- */
 
-/* The home screen is one cork board in the middle of the linen, with nothing else on screen */
+/* Home and About are each one cork board in the middle of the backdrop, with
+   nothing else on screen. Each board is a bento grid: every card fills its cell,
+   edges line up, and one 21px gap separates everything, with 34px inside the frame. Proportions follow the golden
+   ratio (phi, 1.618):
+   - areas split 1 : phi,
+   - spacing uses the Fibonacci numbers 13, 21, 34 and 55 px,
+   - type steps up by the square root of phi: 11, 14, 18, 23 and 37 px.
+   Cards turn at most 0.6 degrees and stay inside the cork, so every pin is in the cork. */
 .board main {
   display: grid;
   place-items: center;
-  padding: 40px 0;
+  padding: 34px 0;
 }
 
-/* A wooden frame with a little grain, around a cork panel the frame shades */
+/* A wooden frame with a little grain, around a cork panel the frame shades.
+   The board is laid out at one size, and main.js scales the whole board to fit
+   the window, so it looks the same everywhere and both boards always match. */
 .corkboard {
-  width: 100%;
-  max-width: 1080px;
+  width: 1120px;
+  max-width: none;
   padding: 16px;
   border-radius: 10px;
   background:
@@ -472,23 +490,22 @@ main {
   box-shadow:
     inset 0 1px rgba(255, 255, 255, .35),
     inset 0 -2px 2px rgba(0, 0, 0, .35),
-    0 2px 4px rgba(0, 0, 0, .3),
-    0 24px 50px rgba(48, 36, 24, .35);
+    0 2px 4px rgba(0, 0, 0, .4),
+    0 30px 60px rgba(0, 0, 0, .5);
 }
 
 .cork {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 44px 48px;
-  align-items: center;
-  padding: 44px 48px 48px;
+  gap: 21px;
+  padding: 34px;
   border-radius: 4px;
   background: var(--cork), #c8975f;
   box-shadow: inset 0 2px 8px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(0, 0, 0, .25);
 }
 
-/* A glossy pushpin at the top of anything pinned to the board */
+/* A glossy pushpin at the top of anything pinned; --pin sets its color */
 .pinned {
+  --pin: #e8473f;
   position: relative;
 }
 
@@ -508,59 +525,63 @@ main {
   box-shadow: 2px 4px 3px rgba(0, 0, 0, .35), inset 0 -2px 2px rgba(0, 0, 0, .25);
 }
 
-.note::before { --pin: #e8473f; }
-.prints figure:nth-child(1)::before { --pin: #27b778; }
-.prints figure:nth-child(2)::before { --pin: #4f7fb7; }
-.prints figure:nth-child(3)::before { --pin: #f0c419; }
-.prints figure:nth-child(4)::before { --pin: #e8473f; }
-.sticky::before { --pin: #4f7fb7; }
+/* Small, alternating turns, so the cards look pinned by hand but stay in line */
+.tilt-left  { transform: rotate(-.6deg); }
+.tilt-right { transform: rotate(.6deg); }
 
-/* The pitch, on a sheet of paper */
+/* ----- Papers ----- */
+
+.note,
+.sticky,
+.index-card,
+.kraft {
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .15), 0 8px 16px rgba(0, 0, 0, .35);
+}
+
 .note {
-  padding: 32px 34px 30px;
+  padding: 34px;
   border-radius: 1px;
   background: linear-gradient(#fffefa, #f5f2e9);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, .15), 0 6px 14px rgba(0, 0, 0, .35);
-  transform: rotate(-1deg);
 }
 
-.note h1 {
-  margin-top: 20px;
-  font-size: clamp(30px, 3.6vw, 42px);
+.sticky {
+  --pin: #4f7fb7;
+  padding: 21px;
+  background: linear-gradient(#fff8b3, #fbe98a);
+  color: #4d4529;
 }
 
-.lead {
-  max-width: 30em;
-  margin-top: 16px;
-  color: var(--muted);
-  font-size: var(--size-headline);
-  text-shadow: var(--engrave);
+/* An index card: a red rule under the title, blue rules for the lines below */
+.index-card {
+  --pin: #f0c419;
+  padding: 13px 21px 21px;
+  background:
+    linear-gradient(transparent 51px, rgba(226, 92, 86, .6) 51px 52px, transparent 52px),
+    linear-gradient(#fffefb 51px, transparent 51px),
+    repeating-linear-gradient(transparent 0 25px, rgba(90, 140, 200, .28) 25px 26px),
+    #fffefb;
+  background-position: 0 0, 0 0, 0 52px;
+  line-height: 26px;
 }
 
-.note .actions {
-  margin-top: 24px;
+/* A kraft paper tag */
+.kraft {
+  --pin: #27b778;
+  padding: 21px;
+  border-radius: 3px;
+  background: linear-gradient(#e6cc98, #d7b77a);
+  color: #4a3a1c;
 }
 
-/* Four prints, each turned a little */
-.prints {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 26px 22px;
+/* Photos pinned up as prints, labeled healthy or unhealthy */
+.print .photo {
+  box-shadow: 0 1px 1px rgba(0, 0, 0, .2), 0 8px 16px rgba(0, 0, 0, .4);
 }
 
-.prints figure:nth-child(1) { transform: rotate(-2.5deg); }
-.prints figure:nth-child(2) { transform: rotate(2deg) translateY(8px); }
-.prints figure:nth-child(3) { transform: rotate(1.5deg); }
-.prints figure:nth-child(4) { transform: rotate(-2deg) translateY(8px); }
-
-.prints .photo {
-  box-shadow: 0 1px 1px rgba(0, 0, 0, .2), 0 6px 12px rgba(0, 0, 0, .4);
-}
-
-.prints figcaption {
+.print figcaption {
   position: absolute;
-  left: 12px;
-  bottom: 12px;
+  left: 13px;
+  bottom: 13px;
   padding: 2px 8px;
   border: 1px solid rgba(48, 48, 46, .15);
   border-radius: 4px;
@@ -570,43 +591,122 @@ main {
   font-weight: 600;
 }
 
-/* The three steps, on sticky notes */
-.stickies {
+/* The intro note on each board: name, headline, lead and buttons, centered in its cell */
+.intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.intro h1 {
+  margin-top: 21px;
+  font-size: 37px;
+}
+
+.lead {
+  max-width: 30em;
+  margin-top: 13px;
+  color: var(--muted);
+  font-size: 18px;
+  text-shadow: var(--engrave);
+}
+
+.intro .actions {
+  margin-top: 21px;
+}
+
+/* ----- Board grid (home and about) ----- */
+
+/* Both boards share one bento grid, so they come out the same size:
+   - top row: the intro, then an area phi times as wide. Home fills it with a
+     2 by 2 block of photos; About with the How it works card beside two photos.
+   - bottom row: three cards, each a golden rectangle (phi : 1). */
+/* minmax(0, ...) keeps long text from widening a column; text wraps inside its cell instead */
+.board-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.618fr);
+}
+
+.prints,
+.about-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 21px;
+}
+
+.about-prints {
+  display: grid;
+  gap: 21px;
+}
+
+/* The grid places the photos; within their cells they hang at a slant, as pinned prints do */
+.prints figure:nth-child(1) { --pin: #27b778; transform: rotate(-2.5deg); }
+.prints figure:nth-child(2) { --pin: #4f7fb7; transform: rotate(2deg); }
+.prints figure:nth-child(3) { --pin: #f0c419; transform: rotate(1.5deg); }
+.prints figure:nth-child(4) { --pin: #e8473f; transform: rotate(-2deg); }
+.about-prints figure:nth-child(1) { --pin: #27b778; transform: rotate(2deg); }
+.about-prints figure:nth-child(2) { --pin: #4f7fb7; transform: rotate(-2.5deg); }
+
+.cards {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 32px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 21px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.sticky {
-  padding: 22px 20px 20px;
-  background: linear-gradient(#fff8b3, #fbe98a);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, .15), 0 6px 12px rgba(0, 0, 0, .3);
+/* min-height: 0 holds each card to its golden shape. Otherwise the row is sized
+   while the text is still measured narrower than it ends up, and comes out taller. */
+.cards > * {
+  aspect-ratio: 1.618;
+  min-height: 0;
+  padding: 21px;  /* the same inset on every card in the row, whatever its paper */
 }
 
-.sticky:nth-child(1) { transform: rotate(-1.5deg); }
-.sticky:nth-child(2) { transform: rotate(1deg); }
-.sticky:nth-child(3) { transform: rotate(-.5deg); }
-
-.sticky h3 {
+.cards h3,
+.index-card h3 {
   display: flex;
   align-items: center;
   gap: 8px;
+  font-size: 18px;
+}
+
+.cards h3 .sf,
+.index-card h3 .sf {
+  color: var(--muted);
+}
+
+.cards .sticky h3 .sf {
+  color: #8a6d1f;
+}
+
+.cards .kraft h3 .sf {
+  color: #7a5f2c;
+}
+
+.cards p {
+  margin-top: 13px;
   font-size: var(--size-body);
 }
 
-.sticky h3 .sf {
-  color: #8a6d1f;
-  font-size: 16px;
+.cards a {
+  color: #3e6290;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-.sticky p {
-  margin-top: 6px;
-  color: #5d5232;
-  font-size: 13px;
+/* How it works: the title fills the space above the red rule, then each line of
+   the list sits on a blue rule */
+.index-card h3 {
+  height: 38px;
+  line-height: 38px;
+}
+
+.index-card ol {
+  margin: 0;
+  padding: 5px 0 0 21px;
+  font-size: var(--size-body);
 }
 
 /* ----- Labeling ----- */
@@ -681,6 +781,16 @@ main {
 .results-head {
   display: grid;
   gap: 10px;
+  color: var(--on-linen);
+}
+
+.results-head h1 {
+  text-shadow: var(--on-linen-shadow);
+}
+
+.results-head .muted {
+  color: var(--on-linen-muted);
+  text-shadow: var(--on-linen-shadow);
 }
 
 .results-head .actions {
@@ -688,12 +798,12 @@ main {
 }
 
 .eyebrow {
-  color: var(--muted);
+  color: var(--on-linen-muted);
   font-size: var(--size-small);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: .06em;
-  text-shadow: var(--engrave);
+  text-shadow: var(--on-linen-shadow);
 }
 
 /* Accuracy after each round so far, the latest one in blue */
@@ -712,6 +822,7 @@ main {
   border-radius: 4px;
   background: var(--silver);
   box-shadow: inset 0 1px #fff;
+  color: var(--fg);
   font-size: 11px;
   font-weight: 600;
   text-shadow: var(--engrave);
@@ -764,45 +875,6 @@ main {
   font-size: var(--size-small);
 }
 
-/* ----- About ----- */
-
-.prose {
-  max-width: 720px;
-  margin-inline: auto;
-}
-
-.prose .panel-body {
-  padding: 36px 44px 44px;
-}
-
-.prose h2 {
-  margin-top: 36px;
-  font-size: 19px;
-}
-
-.prose p,
-.prose ul {
-  margin-top: 10px;
-}
-
-.prose ul {
-  padding-left: 20px;
-}
-
-.prose li + li {
-  margin-top: 4px;
-}
-
-.prose .actions {
-  margin-top: 24px;
-}
-
-.prose p a {
-  color: #3e6290;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
 /* ----- Narrow screens ----- */
 
 @media (max-width: 820px) {
@@ -810,10 +882,11 @@ main {
     --section: 48px;
   }
 
-  .cork,
+  .board-grid,
+  .about-pair,
   .label-page,
   .columns,
-  .stickies,
+  .cards,
   .viewer-images {
     grid-template-columns: 1fr;
   }
@@ -823,24 +896,29 @@ main {
   }
 
   .board main {
-    padding: 20px 0;
+    padding: 21px 0;
   }
 
   .corkboard {
+    width: 100%;
     padding: 10px;
   }
 
   .cork {
-    padding: 32px 22px;
-    gap: 36px;
+    padding: 34px 21px;
+  }
+
+  /* On a phone the board is one column, so every card takes its natural height */
+  .cards > * {
+    aspect-ratio: auto;
   }
 
   .note {
-    padding: 26px 22px;
+    padding: 21px;
   }
 
-  .prose .panel-body {
-    padding: 24px;
+  .intro h1 {
+    font-size: 30px;
   }
 }
 

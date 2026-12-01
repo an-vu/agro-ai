@@ -2,52 +2,63 @@
 
 {% block title %}About · Scarecrow AI{% endblock %}
 
+{# Like home, About is only a cork board, the same size and grid: no toolbar, no footer #}
+{% block body_class %}board{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
 {% block content %}
 
-<article class="panel prose">
-  <div class="panel-title">About</div>
-  <div class="panel-body">
-    <h1>About Scarecrow AI</h1>
-    <p class="lead">
-      A hands-on way to see how a machine learning model learns, and how much it depends on the
-      labels people give it.
-    </p>
-    <div class="actions">
-      <a class="button primary large" href="{{ url_for('label') }}">{{ sf('play.fill') }}Start training</a>
+<section class="corkboard">
+  <div class="cork board-grid">
+    <div class="note pinned intro tilt-left">
+      <a class="brand" href="{{ url_for('home') }}"><span class="logo">{{ sf('leaf.fill') }}</span>Scarecrow AI</a>
+      <h1>About the project</h1>
+      <p class="lead">
+        A hands-on way to see how a model learns, and how much it depends on the labels people give it.
+      </p>
+      <div class="actions">
+        <a class="button primary large" href="{{ url_for('label') }}">{{ sf('play.fill') }}Start</a>
+        <a class="button large" href="{{ url_for('home') }}">{{ sf('chevron.left') }}Back</a>
+      </div>
     </div>
 
-    <h2>Background</h2>
-    <p>
-      Food production faces a shrinking and aging farm workforce while global demand keeps growing.
-      Finding blighted plants is still mostly manual, slow work. Scarecrow AI shows how machine learning
-      can help detect plant blight, and lets anyone see what that takes.
-    </p>
+    <div class="about-pair">
+      <article class="index-card pinned tilt-right">
+        <h3>{{ sf('gearshape.2.fill') }}How it works</h3>
+        <ol>
+          <li>Label ten photos as healthy or unhealthy.</li>
+          <li>A small neural network trains on your labels alone.</li>
+          <li>It picks the photos it's least sure about for your next round.</li>
+          <li>It's tested on photos it never saw, with heatmaps of where it looked.</li>
+        </ol>
+      </article>
 
-    <h2>How it works</h2>
-    <ul>
-      <li>You label photos of corn leaves as healthy or unhealthy, ten at a time.</li>
-      <li>After each round, a small convolutional neural network trains on your labels alone.</li>
-      <li>The model then picks the photos it's least sure about for you to label next. This is called active learning.</li>
-      <li>Its accuracy is measured on photos it never trains on, and Grad-CAM heatmaps show which parts of a photo drove each prediction.</li>
-    </ul>
+      <div class="about-prints">
+        {% for url, label in photos %}
+        <figure class="pinned print">
+          <img class="photo" src="{{ url }}" alt="A {{ label }} corn leaf from the dataset">
+          <figcaption class="tag {{ label }}">{{ label|capitalize }}</figcaption>
+        </figure>
+        {% endfor %}
+      </div>
+    </div>
 
-    <h2>The data</h2>
-    <p>
-      1,787 field photos of maize from the public dataset
-      <a href="https://osf.io/p67rz/">Image set for deep learning: field images of maize annotated with disease symptoms</a>.
-      A photo counts as unhealthy when experts marked at least one Northern Leaf Blight lesion on it.
-    </p>
-
-    <h2>Built with</h2>
-    <ul>
-      <li>Flask and Jinja2 templates</li>
-      <li>TensorFlow and Keras for the model</li>
-      <li>Redis for each visitor's session</li>
-    </ul>
-
-    <h2>Origin</h2>
-    <p>Started as Agro AI, a CSCI 4970 capstone project.</p>
+    <div class="cards">
+      <article class="note pinned tilt-right">
+        <h3>{{ sf('book.fill') }}Background</h3>
+        <p>Spotting blighted corn is slow, manual work. Scarecrow AI shows what it takes for a model to learn it.</p>
+      </article>
+      <article class="sticky pinned tilt-left">
+        <h3>{{ sf('photo.on.rectangle.angled') }}The data</h3>
+        <p>1,787 field photos from a <a href="https://osf.io/p67rz/">public maize dataset</a>, unhealthy where experts marked blight lesions.</p>
+      </article>
+      <article class="kraft pinned tilt-right">
+        <h3>{{ sf('hammer.fill') }}Built with</h3>
+        <p>Flask for the pages, TensorFlow and Keras for the model, and Redis for sessions.</p>
+      </article>
+    </div>
   </div>
-</article>
+</section>
 
 {% endblock %}

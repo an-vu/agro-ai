@@ -181,7 +181,8 @@ def home():
 
 @app.route('/about')
 def about():
-    return render_template('about.html')
+    photos = [(image_url(name), label) for name, label in HERO_PHOTOS[:2]]
+    return render_template('about.html', photos=photos)
 
 @app.route("/label.html", methods=['GET', 'POST'])
 @requires_session
