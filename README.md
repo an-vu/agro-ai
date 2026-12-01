@@ -1,8 +1,6 @@
-# Agro-AI
+# Scarecrow
 
-**CSCI 4970 Capstone Project**
-
-This project aims to build trust among farmers in artificial intelligence by demonstrating an interactive learning system. Users will provide input to a machine learning algorithm and observe how their feedback impacts its accuracy.
+Scarecrow, a corn leaf classifier, aims to build trust among farmers in artificial intelligence by demonstrating an interactive learning system. Users will provide input to a machine learning algorithm and observe how their feedback impacts its accuracy.
 
 ---
 
@@ -44,8 +42,8 @@ This project aims to build trust among farmers in artificial intelligence by dem
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/an-vu/agro-ai.git
-cd agro-ai
+git clone https://github.com/an-vu/scarecrow.git
+cd scarecrow
 ```
 
 ---
@@ -160,3 +158,7 @@ It writes small display copies to `app/static/imgDisplay/`, and each photo's fea
 
 - **`SECRET_KEY`:** signs session cookies. Set it to a long random value on any shared or deployed server. If it isn't set, the app makes a random one at startup, which signs everyone out whenever it restarts.
 - **`FLASK_DEBUG=1`:** debug mode, for local development only.
+
+---
+
+Scarecrow began as Agro AI, a CSCI 4970 capstone project.

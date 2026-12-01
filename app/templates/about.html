@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}About · Scarecrow AI{% endblock %}
+{% block title %}About · Scarecrow{% endblock %}
 
 {% block content %}
 
 <section class="corkboard">
   <div class="cork board-grid">
     <div class="note pinned intro tilt-left">
-      <a class="brand" href="{{ url_for('home') }}"><span class="logo">{{ sf('leaf.fill') }}</span>Scarecrow AI</a>
+      <a class="brand" href="{{ url_for('home') }}"><span class="logo">{{ sf('leaf.fill') }}</span>Scarecrow</a>
       <h1>About the project</h1>
       <p class="lead">
         A hands-on way to see how a model learns, and how much it depends on the labels people give it.
@@ -42,7 +42,7 @@
     <div class="cards">
       <article class="note pinned tilt-right">
         <h3>{{ sf('book.fill') }}Background</h3>
-        <p>Spotting blighted corn is slow, manual work. Scarecrow AI shows what it takes for a model to learn it.</p>
+        <p>Spotting blighted corn is slow, manual work. Scarecrow shows what it takes for a model to learn it.</p>
       </article>
       <article class="sticky pinned tilt-left">
         <h3>{{ sf('photo.on.rectangle.angled') }}The data</h3>

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build what Scarecrow AI needs from the downloaded photos. Run once after downloading them.
+"""Build what Scarecrow needs from the downloaded photos. Run once after downloading them.
 
     python scripts/prepare_images.py
 

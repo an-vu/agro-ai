@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}Label {{ curr_idx }} of {{ total }} · Scarecrow AI{% endblock %}
+{% block title %}Label {{ curr_idx }} of {{ total }} · Scarecrow{% endblock %}
 
 {% block content %}
 
 <section class="corkboard">
   <div class="cork board-grid">
     <div class="note pinned intro tilt-left">
-      <a class="brand" href="{{ url_for('home') }}"><span class="logo">{{ sf('leaf.fill') }}</span>Scarecrow AI</a>
+      <a class="brand" href="{{ url_for('home') }}"><span class="logo">{{ sf('leaf.fill') }}</span>Scarecrow</a>
       <h1>Is this leaf healthy?</h1>
       <p class="lead">Look for long tan or gray lesions on the leaf.</p>
       <form class="answers" method="post">
