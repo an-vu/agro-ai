@@ -70,6 +70,18 @@ pip install -r requirements.txt
 
 ---
 
+### 4. Prepare the Images
+
+The originals are 6000×4000 photos, too slow to load on every request. Run this once after downloading them. It takes about 10 seconds:
+
+```bash
+python scripts/prepare_images.py
+```
+
+It writes small display copies to `app/static/imgDisplay/` and a 256×256 array the model uses to `instance/cache/`. Both are ignored by git.
+
+---
+
 ## Redis Setup
 
 ### Windows

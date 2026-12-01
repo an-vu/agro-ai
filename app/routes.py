@@ -4,11 +4,11 @@ This method is responsible for the inner workings of the different web pages in 
 """
 from flask import render_template, session, request, redirect, url_for, jsonify
 from app import app
+from app.images import DISPLAY_DIR, display_file, is_known, load_batch
 from flask_wtf import FlaskForm
 from wtforms import RadioField, SubmitField
 from wtforms.validators import DataRequired
 from sklearn.model_selection import train_test_split
-from PIL import Image
 from functools import wraps
 import os, glob, uuid, base64, random, cv2, pandas as pd, numpy as np, time, keras, tensorflow as tf
 
@@ -19,7 +19,6 @@ class LabelForm(FlaskForm):
 # Each session trains its own model, saved here (outside static/ so it can't be downloaded).
 MODELS_DIR = os.path.join(app.instance_path, 'models')
 MODEL_MAX_AGE = 24 * 60 * 60  # seconds; older session models are deleted
-tf.config.run_functions_eagerly(True)
 
 def model_path(model_id=None):
     """Path of a session's model file. Defaults to the current session."""
@@ -42,13 +41,28 @@ def prune_old_models():
 BATCH_SIZE = 10   # images per round of labeling
 POOL_SIZE = 200   # unlabeled images the model scores when picking the next round
 
-def load_images(names):
-    """Load dataset images as model input: float32, shape (n, 256, 256, 3), scaled to 0-1."""
-    folder = os.path.join(os.path.dirname(__file__), 'static', 'imgHandheld')
-    return np.array([
-        np.array(Image.open(os.path.join(folder, name)).convert('RGB').resize((256, 256)), dtype=np.float32) / 255.0
-        for name in names
-    ])
+def image_url(name):
+    """URL of an image's small display copy (the originals are 6000x4000)."""
+    return url_for('static', filename=display_file(name))
+
+def train_on_user_labels():
+    """Train this session's model on every label the user has given, then measure it.
+
+    Runs once per round, when the last label is submitted, so reloading the
+    results page never trains again.
+    """
+    x_user = load_batch(session['x_user'])
+    y_user = np.array(session['y_user']).astype(np.float32).reshape(-1, 1)
+    test_x = load_batch(session['x_test'])
+    test_y = np.array(session['y_test']).astype(np.int32).reshape(-1, 1)
+
+    model = keras.models.load_model(model_path())
+    model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
+    model.fit(x_user, y_user, epochs=1, batch_size=len(x_user), verbose=0)
+    loss, accuracy = model.evaluate(test_x, test_y, verbose=0)
+    model.save(model_path())
+
+    session['last_round'] = {'accuracy': f'{accuracy * 100:.2f}', 'loss': f'{loss * 100:.2f}'}
 
 def next_batch():
     """Pick the next images to label and remove them from the unlabeled pool.
@@ -64,7 +78,7 @@ def next_batch():
     else:
         pool = random.sample(x_train, min(POOL_SIZE, len(x_train)))
         model = keras.models.load_model(model_path())
-        probs = model.predict(load_images(pool), verbose=0).flatten()
+        probs = model.predict(load_batch(pool), verbose=0).flatten()
         least_sure = np.argsort(np.abs(probs - 0.5))[:BATCH_SIZE]
         batch = [pool[i] for i in least_sure]
     chosen = set(batch)
@@ -173,11 +187,12 @@ def label():
         session['form_labels'][curr_idx] = (form.choice.data)
         session['counter'] += 1
 
-        # after 10 labels, clear cookies, store inputs in x_user and y_user
+        # after 10 labels, clear cookies, store inputs in x_user and y_user, and train
         if session['counter'] >= len(session['form_images']):
             session['x_user'] += (session.pop('form_images', None))
             session['y_user'] += (session.pop('form_labels', None))
             session.pop('counter', None)
+            train_on_user_labels()
 
             return redirect(url_for('intermediate'))
 
@@ -186,7 +201,7 @@ def label():
     # update counter and current image for display
     curr_idx = session['counter']
     curr_img = session['form_images'][curr_idx]
-    img_path = url_for('static', filename=f'imgHandheld/{curr_img}')
+    img_path = image_url(curr_img)
 
     return render_template('label.html', form=form, img_path=img_path, curr_idx=curr_idx+1)
 
@@ -194,68 +209,25 @@ def label():
 @requires_session
 def intermediate():
     """
-    Operates the intermediate(intermediate.html) web page.
+    Operates the intermediate(intermediate.html) web page: the results of the round
+    the user just finished. Training already happened when they submitted the last label.
     """
-    # nothing to train on until the user finishes a round of labels
-    if not session.get('x_user'):
+    # nothing to show until the user finishes a round of labels
+    if 'last_round' not in session:
         return redirect(url_for('label'))
 
-    # step 1 - preprocess data
-    x_user = session['x_user']
-    y_user = session['y_user']
-    x_user_maps = []
+    accuracy = session['last_round']['accuracy']
+    loss = session['last_round']['loss']
 
-    x_test = session['x_test']
-    y_test = session['y_test']
-    x_test_maps = []
-    
-    for imgName in x_user:
-        imgPath = os.path.join(os.path.dirname(__file__), 'static', 'imgHandheld', imgName)
-
-        # Open image, convert to RGB, resize to 256x256
-        img = Image.open(imgPath).convert('RGB').resize((256, 256))
-
-        # Convert to NumPy array and normalize (0-255 -> 0-1)
-        imgArr = np.array(img, dtype=np.float32) / 255.0
-        x_user_maps.append(imgArr)
-
-    x_user = np.array(x_user_maps)
-    y_user = np.array(y_user).astype(np.float32).reshape(-1, 1)
-
-    for imgName in x_test:
-        imgPath = os.path.join(os.path.dirname(__file__), 'static', 'imgHandheld', imgName)
-
-        # Open image, convert to RGB, resize to 256x256
-        img = Image.open(imgPath).convert('RGB').resize((256, 256))
-
-        # Convert to NumPy array and normalize (0-255 -> 0-1)
-        imgArr = np.array(img, dtype=np.float32) / 255.0
-        x_test_maps.append(imgArr)
-
-    test_x = np.array(x_test_maps)
-    test_y = np.array(y_test).astype(np.int32).reshape(-1, 1)
-
-    # step 2 - load, compile, and feed model
-    model = keras.models.load_model(model_path())
-    model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
-    
-    model.fit(x_user, y_user, epochs=1, batch_size=len(x_user), verbose=1)
-
-    loss, accuracy = model.evaluate(test_x, test_y, verbose=0)
-    loss = f'{loss * 100:.2f}'
-    accuracy = f'{accuracy * 100:.2f}'
-
-    model.save(model_path())
-
-    # step 3 - sort user inputs to display on intermediate
+    # sort the last round's labels to display on intermediate
     userInput = list(zip(session['x_user'][-10:], session['y_user'][-10:]))
     userH, userU = [], []
 
     for img, label in userInput:
         if label in '0':
-            userH.append(url_for('static', filename=f'imgHandheld/{img}'))
+            userH.append(image_url(img))
         elif label in '1':
-            userU.append(url_for('static', filename=f'imgHandheld/{img}'))
+            userU.append(image_url(img))
 
     return render_template('intermediate.html', accuracy=accuracy, loss=loss, userH=userH, lenH=len(userH), userU=userU, lenU=len(userU))
 
@@ -273,11 +245,11 @@ def final():
     x_test = session['x_test']
     y_test = session['y_test']
 
-    x_test_arr = load_images(x_test)
+    x_test_arr = load_batch(x_test)
     y_test_arr = np.array(y_test).astype(np.int32).reshape(-1, 1)
 
     # Predict probabilities
-    probs = model.predict(x_test_arr).flatten()
+    probs = model.predict(x_test_arr, verbose=0).flatten()
     preds = (probs > 0.5).astype(int)
 
     # Separate image URLs and confidence per predicted label
@@ -286,10 +258,10 @@ def final():
 
     for img_name, pred, prob in zip(x_test, preds, probs):
         if pred == 0:
-            modelH.append(url_for('static', filename=f'imgHandheld/{img_name}'))
+            modelH.append(image_url(img_name))
             probArrH.append(f'{(1 - prob) * 100:.2f}%')
         else:
-            modelU.append(url_for('static', filename=f'imgHandheld/{img_name}'))
+            modelU.append(image_url(img_name))
             probArrU.append(f'{prob * 100:.2f}%')
 
     # Calculate percentages
@@ -301,8 +273,8 @@ def final():
 
     # Pull user-labeled data (empty if they skipped straight here from home)
     user_data = list(zip(session.get('x_user', []), session.get('y_user', [])))
-    userH = [url_for('static', filename=f'imgHandheld/{img}') for img, label in user_data if str(label) == '0']
-    userU = [url_for('static', filename=f'imgHandheld/{img}') for img, label in user_data if str(label) == '1']
+    userH = [image_url(img) for img, label in user_data if str(label) == '0']
+    userU = [image_url(img) for img, label in user_data if str(label) == '1']
     lenUH = len(userH)
     lenUU = len(userU)
 
@@ -319,12 +291,11 @@ def gradcam():
     if not has_model():
         return jsonify({'error': 'No training session. Start again from the home page.'}), 400
 
-    imgName = request.json.get('image_path').split('/')[-1]
-    imgPath = os.path.join(os.path.dirname(__file__), 'static', 'imgHandheld', imgName)
-
-    # Preprocess image
-    img = Image.open(imgPath).convert('RGB').resize((256, 256))
-    imgArr = np.expand_dims(np.array(img, dtype=np.float32) / 255.0, axis=0)
+    imgName = (request.get_json(silent=True) or {}).get('image_path', '').split('/')[-1]
+    if not is_known(imgName):
+        return jsonify({'error': 'Unknown image.'}), 400
+    imgPath = os.path.join(DISPLAY_DIR, imgName)
+    imgArr = load_batch([imgName])
 
     # Load this session's model
     model = keras.models.load_model(model_path())
