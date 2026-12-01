@@ -2,11 +2,6 @@
 
 {% block title %}About · Scarecrow AI{% endblock %}
 
-{# Like home, About is only a cork board, the same size and grid: no toolbar, no footer #}
-{% block body_class %}board{% endblock %}
-{% block header %}{% endblock %}
-{% block footer %}{% endblock %}
-
 {% block content %}
 
 <section class="corkboard">
@@ -23,12 +18,12 @@
       </div>
     </div>
 
-    <div class="about-pair">
+    <div class="pair">
       <article class="index-card pinned tilt-right">
         <h3>{{ sf('gearshape.2.fill') }}How it works</h3>
         <ol>
           <li>Label ten photos as healthy or unhealthy.</li>
-          <li>A small neural network trains on your labels alone.</li>
+          <li>A pretrained network starts from the dataset's labels and keeps learning from yours.</li>
           <li>It picks the photos it's least sure about for your next round.</li>
           <li>It's tested on photos it never saw, with heatmaps of where it looked.</li>
         </ol>
@@ -55,7 +50,7 @@
       </article>
       <article class="kraft pinned tilt-right">
         <h3>{{ sf('hammer.fill') }}Built with</h3>
-        <p>Flask for the pages, TensorFlow and Keras for the model, and Redis for sessions.</p>
+        <p>Flask for the pages, EfficientNet and scikit-learn for the model, and Redis for sessions.</p>
       </article>
     </div>
   </div>

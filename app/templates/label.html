@@ -4,24 +4,41 @@
 
 {% block content %}
 
-<section class="label-page">
-  <img class="photo" src="{{ img_path }}" alt="Corn leaf to label">
-
-  <div class="panel label-panel">
-    <h2 class="panel-title">Photo {{ curr_idx }} of {{ total }}</h2>
-    <div class="panel-body">
-      <div class="progress-bar"><span style="width: {{ (curr_idx - 1) / total * 100 }}%"></span></div>
-
-      <h3>Is this leaf healthy?</h3>
-      <p>Look for long tan or gray lesions on the leaf.</p>
-
-      <form class="choices" method="post">
+<section class="corkboard">
+  <div class="cork board-grid">
+    <div class="note pinned intro tilt-left">
+      <a class="brand" href="{{ url_for('home') }}"><span class="logo">{{ sf('leaf.fill') }}</span>Scarecrow AI</a>
+      <h1>Is this leaf healthy?</h1>
+      <p class="lead">Look for long tan or gray lesions on the leaf.</p>
+      <form class="answers" method="post">
         {{ form.hidden_tag() }}
         <button class="button healthy" type="submit" name="choice" value="0">{{ sf('checkmark.circle.fill') }}Healthy</button>
         <button class="button unhealthy" type="submit" name="choice" value="1">{{ sf('xmark.circle.fill') }}Unhealthy</button>
       </form>
+    </div>
 
-      <a class="skip" href="{{ url_for('final') }}">Skip to results</a>
+    <figure class="pinned print label-photo">
+      <img class="photo" src="{{ img_path }}" alt="Corn leaf to label">
+    </figure>
+
+    <div class="cards">
+      <article class="sticky pinned tilt-right">
+        <h3>{{ sf('hand.tap.fill') }}Round {{ round_num }}</h3>
+        <p>Photo {{ curr_idx }} of {{ total }}</p>
+        <div class="progress-bar"><span style="width: {{ (curr_idx - 1) / total * 100 }}%"></span></div>
+      </article>
+      <article class="note pinned tilt-left">
+        <h3>{{ sf('eye.fill') }}What to look for</h3>
+        <p>Northern Leaf Blight shows up as long, cigar-shaped lesions, tan or gray, running along the leaf.</p>
+      </article>
+      <article class="kraft pinned tilt-right">
+        <h3>{{ sf('chart.bar.fill') }}So far</h3>
+        <p class="tally">
+          <span class="tag healthy">{{ so_far_healthy }} healthy</span>
+          <span class="tag unhealthy">{{ so_far_unhealthy }} unhealthy</span>
+        </p>
+        <a class="skip" href="{{ url_for('final') }}">Skip to results</a>
+      </article>
     </div>
   </div>
 </section>

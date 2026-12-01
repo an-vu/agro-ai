@@ -4,66 +4,69 @@
 
 {% block content %}
 
-<section class="results-head">
-  <p class="eyebrow">Results</p>
-  <h1>{{ accuracy }} accurate</h1>
-  <p class="muted">
-    Trained on {{ num_labels }} of your labels and tested on {{ num_test }} photos it has never seen.
-    Click any photo to see where the model looked.
-  </p>
-  <div class="actions">
-    <a class="button primary large" href="{{ url_for('label') }}">{{ sf('plus') }}Label 10 more</a>
-    <a class="button large" href="{{ url_for('home') }}">{{ sf('arrow.counterclockwise') }}Start over</a>
-  </div>
-</section>
-
-<section class="section">
-  <h2>The model's predictions</h2>
-  <div class="columns">
-    {% for label, predictions in [('healthy', predicted_healthy), ('unhealthy', predicted_unhealthy)] %}
-    <div class="panel">
-      <h3 class="panel-title tag {{ label }}">
-        {{ label|capitalize }} <span class="count">{{ predictions|length }} of {{ num_test }}</span>
-      </h3>
-      <div class="panel-body thumb-grid">
-        {% for url, sure in predictions %}
-        <button class="thumb-button" type="button" data-image="{{ url }}" data-caption="Predicted {{ label }}, {{ sure }} sure">
-          <figure class="thumb">
-            <img src="{{ url }}" alt="Predicted {{ label }}, {{ sure }} sure" loading="lazy">
-            <figcaption>{{ sure }} sure</figcaption>
-          </figure>
-        </button>
-        {% else %}
-        <p class="empty">The model called none of the test photos {{ label }}.</p>
-        {% endfor %}
+<section class="corkboard">
+  <div class="cork board-grid">
+    <div class="note pinned intro tilt-left">
+      <a class="brand" href="{{ url_for('home') }}"><span class="logo">{{ sf('leaf.fill') }}</span>Scarecrow AI</a>
+      <p class="eyebrow">Results</p>
+      <h1>{{ accuracy }} accurate</h1>
+      <p class="lead">Learned from {{ num_dataset }} dataset labels plus {{ num_labels }} of yours, tested on {{ num_test }} photos it never saw.</p>
+      <div class="actions">
+        <a class="button primary" href="{{ url_for('label') }}">{{ sf('plus') }}Label 10 more</a>
+        <a class="button" href="{{ url_for('home') }}">{{ sf('arrow.counterclockwise') }}Start over</a>
       </div>
     </div>
-    {% endfor %}
-  </div>
-</section>
 
-<section class="section">
-  <h2>Your labels</h2>
-  <div class="columns">
-    {% for label, urls in [('healthy', labeled_healthy), ('unhealthy', labeled_unhealthy)] %}
-    <div class="panel">
-      <h3 class="panel-title tag {{ label }}">{{ label|capitalize }} <span class="count">{{ urls|length }}</span></h3>
-      <div class="panel-body thumb-grid">
-        {% for url in urls %}
-        <button class="thumb-button" type="button" data-image="{{ url }}" data-caption="You labeled it {{ label }}">
-          <figure class="thumb"><img src="{{ url }}" alt="You labeled it {{ label }}" loading="lazy"></figure>
-        </button>
-        {% else %}
-        <p class="empty">No labels yet.</p>
-        {% endfor %}
-      </div>
+    {# The predictions scroll inside their papers, so the board keeps its size #}
+    <div class="pair scrolls">
+      {% for label, predictions in [('healthy', predicted_healthy), ('unhealthy', predicted_unhealthy)] %}
+      <article class="note pinned thumbs-note {{ loop.cycle('tilt-right', 'tilt-left') }}">
+        <h3 class="tag {{ label }}">Predicted {{ label }} <span class="count">{{ predictions|length }}</span></h3>
+        <div class="thumb-grid">
+          {% for url, sure in predictions %}
+          <button class="thumb-button" type="button" data-image="{{ url }}" data-caption="Predicted {{ label }}, {{ sure }} sure">
+            <figure class="thumb">
+              <img src="{{ url }}" alt="Predicted {{ label }}, {{ sure }} sure" loading="lazy">
+              <figcaption>{{ sure }} sure</figcaption>
+            </figure>
+          </button>
+          {% else %}
+          <p class="empty">The model called none of the test photos {{ label }}.</p>
+          {% endfor %}
+        </div>
+      </article>
+      {% endfor %}
     </div>
-    {% endfor %}
+
+    <div class="cards">
+      <article class="sticky pinned tilt-right">
+        <h3>{{ sf('hand.tap.fill') }}Your labels</h3>
+        <p class="tally">
+          <span class="tag healthy">{{ num_healthy }} healthy</span>
+          <span class="tag unhealthy">{{ num_unhealthy }} unhealthy</span>
+        </p>
+        <div class="mini-thumbs">
+          {% for url, label in recent %}
+          <button class="thumb-button" type="button" data-image="{{ url }}" data-caption="You labeled it {{ label }}">
+            <img src="{{ url }}" alt="You labeled it {{ label }}" loading="lazy">
+          </button>
+          {% endfor %}
+        </div>
+      </article>
+      <article class="note pinned tilt-left">
+        <h3>{{ sf('chart.bar.fill') }}Accuracy by round</h3>
+        {% include "_chart.html" %}
+      </article>
+      <article class="kraft pinned tilt-right">
+        <h3>{{ sf('eye.fill') }}Where it looked</h3>
+        <p>Click any photo to see a heatmap of the parts that drove the model's prediction.</p>
+      </article>
+    </div>
   </div>
 </section>
 
 <dialog class="viewer" id="viewer">
-  <div class="panel-title">
+  <div class="viewer-title">
     <span id="viewerCaption"></span>
     <button class="button" type="button" data-close>{{ sf('xmark') }}Close</button>
   </div>

@@ -1,20 +1,14 @@
 {% extends "base.html" %}
 
-{# The home screen is only the cork board: no toolbar, no footer #}
-{% block body_class %}board{% endblock %}
-{% block header %}{% endblock %}
-{% block footer %}{% endblock %}
-
 {% block content %}
 
 <section class="corkboard">
   <div class="cork board-grid">
     <div class="note pinned intro tilt-left">
       <p class="brand"><span class="logo">{{ sf('leaf.fill') }}</span>Scarecrow AI</p>
-      <h1>Teach a model to spot sick corn.</h1>
+      <h1>Train a model to classify corn leaves.</h1>
       <p class="lead">
-        Label corn leaves as healthy or unhealthy, {{ batch_size }} at a time, and watch a small model
-        learn from your answers alone.
+        Label leaves as healthy or unhealthy, {{ batch_size }} at a time. The model learns from your labels.
       </p>
       <div class="actions">
         <a class="button primary large" href="{{ url_for('label') }}">{{ sf('play.fill') }}Start</a>

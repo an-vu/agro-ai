@@ -1,39 +1,51 @@
 {% extends "base.html" %}
 
-{% block title %}Round {{ history|length }} · Scarecrow AI{% endblock %}
+{% block title %}Round {{ round_num }} · Scarecrow AI{% endblock %}
 
 {% block content %}
 
-<section class="results-head">
-  <p class="eyebrow">Round {{ history|length }} done</p>
-  <h1>{{ accuracy }} accurate</h1>
-  <p class="muted">On {{ num_test }} test photos the model has never seen. Loss {{ loss }}.</p>
-  <ul class="history" aria-label="Accuracy after each round">
-    {% for value in history %}
-    <li>Round {{ loop.index }} · {{ value }}</li>
-    {% endfor %}
-  </ul>
-  <div class="actions">
-    <a class="button primary large" href="{{ url_for('label') }}">{{ sf('plus') }}Label 10 more</a>
-    <a class="button large" href="{{ url_for('final') }}">{{ sf('chart.bar.fill') }}See results</a>
-  </div>
-</section>
-
-<section class="section">
-  <h2>Your labels this round</h2>
-  <div class="columns">
-    {% for label, urls in [('healthy', healthy), ('unhealthy', unhealthy)] %}
-    <div class="panel">
-      <h3 class="panel-title tag {{ label }}">{{ label|capitalize }} <span class="count">{{ urls|length }}</span></h3>
-      <div class="panel-body thumb-grid">
-        {% for url in urls %}
-        <figure class="thumb"><img src="{{ url }}" alt="Labeled {{ label }}"></figure>
-        {% else %}
-        <p class="empty">None this round.</p>
-        {% endfor %}
+<section class="corkboard">
+  <div class="cork board-grid">
+    <div class="note pinned intro tilt-left">
+      <a class="brand" href="{{ url_for('home') }}"><span class="logo">{{ sf('leaf.fill') }}</span>Scarecrow AI</a>
+      <p class="eyebrow">Round {{ round_num }} done</p>
+      <h1>{{ accuracy }} accurate</h1>
+      <p class="lead">On {{ num_test }} test photos the model has never seen.</p>
+      <div class="actions">
+        <a class="button primary" href="{{ url_for('label') }}">{{ sf('plus') }}Label 10 more</a>
+        <a class="button" href="{{ url_for('final') }}">{{ sf('chart.bar.fill') }}Results</a>
       </div>
     </div>
-    {% endfor %}
+
+    <div class="pair scrolls">
+      {% for label, urls in [('healthy', healthy), ('unhealthy', unhealthy)] %}
+      <article class="note pinned thumbs-note {{ loop.cycle('tilt-right', 'tilt-left') }}">
+        <h3 class="tag {{ label }}">{{ label|capitalize }} <span class="count">{{ urls|length }}</span></h3>
+        <div class="thumb-grid">
+          {% for url in urls %}
+          <figure class="thumb"><img src="{{ url }}" alt="You labeled it {{ label }}"></figure>
+          {% else %}
+          <p class="empty">None this round.</p>
+          {% endfor %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    <div class="cards">
+      <article class="sticky pinned tilt-right">
+        <h3>{{ sf('chart.bar.fill') }}Accuracy by round</h3>
+        {% include "_chart.html" %}
+      </article>
+      <article class="note pinned tilt-left">
+        <h3>{{ sf('gearshape.2.fill') }}Loss {{ loss }}</h3>
+        <p>How far off the model's confidence was on the test photos. Lower is better.</p>
+      </article>
+      <article class="kraft pinned tilt-right">
+        <h3>{{ sf('brain.head.profile') }}Next round</h3>
+        <p>The model picks the 10 photos it's least sure about, so your next labels teach it the most.</p>
+      </article>
+    </div>
   </div>
 </section>
 

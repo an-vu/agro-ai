@@ -6,7 +6,6 @@ redis==6.0.0
 keras==3.9.2
 tensorflow==2.16.2
 numpy==1.26.4
-pandas==2.2.3
 pillow==11.2.1
 opencv-python==4.11.0.86
 scikit-learn==1.6.1

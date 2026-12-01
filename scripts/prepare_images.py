@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Build the small image copies Agro-AI needs. Run once after downloading the images.
+"""Build what Scarecrow AI needs from the downloaded photos. Run once after downloading them.
 
     python scripts/prepare_images.py
 
-Reads every image listed in app/static/imgAnnotations.csv from app/static/imgHandheld/
-and writes the display copies and the model cache described in app/images.py.
-Safe to re-run; it rebuilds everything.
+Reads every image listed in app/static/imgAnnotations.csv from app/static/imgHandheld/,
+writes the display copies, then runs the pretrained network over each one and saves
+the features described in app/images.py. The first run downloads the network's
+weights (about 16 MB). Safe to re-run; it rebuilds everything.
 """
 import csv
 import importlib.util
@@ -17,13 +18,20 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image
 
-# Load app/images.py on its own. Importing it as app.images would run app/__init__.py,
-# which starts Flask and TensorFlow in every worker process.
-_spec = importlib.util.spec_from_file_location(
-    'agro_images', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app', 'images.py')
-)
-images = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(images)
+APP_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'app')
+
+
+def load_module(name):
+    """Load one module from app/ on its own. Importing it through the app package would
+    run app/__init__.py, which starts Flask and TensorFlow in every worker process."""
+    spec = importlib.util.spec_from_file_location(f'scarecrow_{name}', os.path.join(APP_DIR, f'{name}.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+images = load_module('images')
+backbone = load_module('backbone')
 
 
 def dataset_names():
@@ -31,19 +39,14 @@ def dataset_names():
         return sorted({row['image'] for row in csv.DictReader(f)})
 
 
-def process(name):
-    """Write the display copy for one image and return its model-sized pixels."""
+def make_display_copy(name):
+    """Write one photo's display copy, at most DISPLAY_SIZE px on its longest side."""
     with Image.open(os.path.join(images.ORIGINALS_DIR, name)) as img:
         # Let the JPEG decoder skip detail we don't need. Much faster than a full decode.
         img.draft('RGB', (images.DISPLAY_SIZE, images.DISPLAY_SIZE))
         img = img.convert('RGB')
-
-    display = img.copy()
-    display.thumbnail((images.DISPLAY_SIZE, images.DISPLAY_SIZE))
-    display.save(os.path.join(images.DISPLAY_DIR, name), 'JPEG', quality=85)
-
-    small = img.resize((images.MODEL_SIZE, images.MODEL_SIZE))
-    return np.asarray(small, dtype=np.uint8)
+    img.thumbnail((images.DISPLAY_SIZE, images.DISPLAY_SIZE))
+    img.save(images.display_path(name), 'JPEG', quality=85)
 
 
 def main():
@@ -58,23 +61,38 @@ def main():
     os.makedirs(images.CACHE_DIR, exist_ok=True)
 
     start = time.time()
-    arrays = []
     with ProcessPoolExecutor() as pool:
-        for i, arr in enumerate(pool.map(process, names, chunksize=8), 1):
-            arrays.append(arr)
-            if i % 200 == 0 or i == len(names):
-                print(f'{i}/{len(names)} images ({time.time() - start:.0f}s)', flush=True)
+        for i, _ in enumerate(pool.map(make_display_copy, names, chunksize=8), 1):
+            if i % 400 == 0 or i == len(names):
+                print(f'Display copies: {i}/{len(names)} ({time.time() - start:.0f}s)', flush=True)
+
+    # Each photo's description: the network's 14 by 14 grid of features, averaged
+    network = backbone.build()
+    features = []
+    for i in range(0, len(names), 16):
+        batch = np.stack([backbone.load_pixels(images.display_path(n)) for n in names[i:i + 16]])
+        features.append(network.predict(batch, verbose=0).mean(axis=(1, 2)))
+        done = min(i + 16, len(names))
+        if done % 400 < 16 or done == len(names):
+            print(f'Features: {done}/{len(names)} ({time.time() - start:.0f}s)', flush=True)
 
     # Write to temporary files first so a crash never leaves a half-written cache behind.
-    tmp_array = images.ARRAY_PATH + '.tmp.npy'
+    tmp_features = images.FEATURES_PATH + '.tmp.npy'
     tmp_names = images.NAMES_PATH + '.tmp'
-    np.save(tmp_array, np.stack(arrays))
+    np.save(tmp_features, np.concatenate(features).astype(np.float32))
     with open(tmp_names, 'w') as f:
         f.write('\n'.join(names) + '\n')
-    os.replace(tmp_array, images.ARRAY_PATH)
+    os.replace(tmp_features, images.FEATURES_PATH)
     os.replace(tmp_names, images.NAMES_PATH)
 
-    print(f'Done. Display copies in {images.DISPLAY_DIR}, model cache in {images.CACHE_DIR}.')
+    # The cache from before the pretrained network, if this checkout still has it
+    for old in ('images_256.npy', 'images_256.txt'):
+        old_path = os.path.join(images.CACHE_DIR, old)
+        if os.path.exists(old_path):
+            os.remove(old_path)
+
+    print(f'Done in {time.time() - start:.0f}s. Display copies in {images.DISPLAY_DIR}, '
+          f'features in {images.CACHE_DIR}.')
     return 0
 
 

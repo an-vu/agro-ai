@@ -12,7 +12,7 @@ This project aims to build trust among farmers in artificial intelligence by dem
   Users will interact with a web-based interface to label images of corn as either healthy or unhealthy.
 
 - **Machine Learning Integration:**  
-  Each session trains its own small CNN using only the labels that user gives. It uses active learning: after the first round, the model picks the images it's least sure about for the user to label next (uncertainty sampling). After each round, the app shows the model's accuracy on held-out test images, and the final page shows its predictions with Grad-CAM heatmaps.
+  A pretrained network (EfficientNetB0) describes each photo once; each session's model is a logistic regression on those descriptions. It starts from the dataset's labels for every photo outside a held-out test set (about 84% accurate), then keeps training on the user's labels, which replace the dataset's and count five times as much. It uses active learning: each round, the model picks the photos it's least sure about for the user to label next (uncertainty sampling). After each round the app shows the model's accuracy on the held-out test photos, and the final page shows its predictions with Grad-CAM heatmaps.
 
 ---
 
@@ -77,13 +77,13 @@ pip install -r requirements.txt
 
 ### 4. Prepare the Images
 
-The originals are 6000×4000 photos, too slow to load on every request. Run this once after downloading them. It takes about 10 seconds:
+The originals are 6000×4000 photos, too slow to load on every request. Run this once after downloading them. It takes under a minute, and the first run downloads the pretrained network's weights (about 16 MB):
 
 ```bash
 python scripts/prepare_images.py
 ```
 
-It writes small display copies to `app/static/imgDisplay/` and a 256×256 array the model uses to `instance/cache/`. Both are ignored by git.
+It writes small display copies to `app/static/imgDisplay/`, and each photo's features from the pretrained network to `instance/cache/`. Both are ignored by git.
 
 ---
 

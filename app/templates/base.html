@@ -9,28 +9,11 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='styles/common.css') }}">
 </head>
 
-<body class="{% block body_class %}{% endblock %}">
-  {% block header %}
-  <header class="toolbar">
-    <div class="wrap">
-      <a class="brand" href="{{ url_for('home') }}"><span class="logo">{{ sf('leaf.fill') }}</span>Scarecrow AI</a>
-      <nav class="segmented">
-        <a href="{{ url_for('label') }}" {% if request.endpoint in ('label', 'intermediate', 'final') %}class="active"{% endif %}>Train</a>
-        <a href="{{ url_for('about') }}" {% if request.endpoint == 'about' %}class="active"{% endif %}>About</a>
-      </nav>
-    </div>
-  </header>
-  {% endblock %}
-
-  <main class="wrap">
+<body class="board">
+  {# Every page is one cork board on the backdrop: no toolbar, no footer #}
+  <main>
     {% block content %}{% endblock %}
   </main>
-
-  {% block footer %}
-  <footer class="site-footer">
-    <div class="wrap">Scarecrow AI · Built for education. Trained by you. One image at a time.</div>
-  </footer>
-  {% endblock %}
 
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
