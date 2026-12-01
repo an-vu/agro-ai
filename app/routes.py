@@ -62,7 +62,7 @@ def train_on_user_labels():
     loss, accuracy = model.evaluate(test_x, test_y, verbose=0)
     model.save(model_path())
 
-    session['last_round'] = {'accuracy': f'{accuracy * 100:.2f}', 'loss': f'{loss * 100:.2f}'}
+    session['last_round'] = {'accuracy': f'{accuracy * 100:.2f}', 'loss': f'{loss:.3f}'}
 
 def next_batch():
     """Pick the next images to label and remove them from the unlabeled pool.
@@ -259,10 +259,10 @@ def final():
     for img_name, pred, prob in zip(x_test, preds, probs):
         if pred == 0:
             modelH.append(image_url(img_name))
-            probArrH.append(f'{(1 - prob) * 100:.2f}%')
+            probArrH.append(f'{(1 - prob) * 100:.0f}%')
         else:
             modelU.append(image_url(img_name))
-            probArrU.append(f'{prob * 100:.2f}%')
+            probArrU.append(f'{prob * 100:.0f}%')
 
     # Calculate percentages
     total = len(x_test)
@@ -278,11 +278,11 @@ def final():
     lenUH = len(userH)
     lenUU = len(userU)
 
-    # Evaluate to get confidence/accuracy
+    # Accuracy: the share of test images the model labels correctly
     loss, accuracy = model.evaluate(x_test_arr, y_test_arr, verbose=0)
-    confidence = f'{accuracy * 100:.2f}%'
+    accuracy = f'{accuracy * 100:.2f}%'
 
-    return render_template('final.html', confidence=confidence, num_labels=len(user_data), userH=userH, userU=userU, lenUH=lenUH,
+    return render_template('final.html', accuracy=accuracy, num_test=total, num_labels=len(user_data), userH=userH, userU=userU, lenUH=lenUH,
                            lenUU=lenUU, modelH=modelH, modelU=modelU, lenMH=lenMH, lenMU=lenMU,
                            percentH=percentH, percentU=percentU, probArrH=probArrH, probArrU=probArrU)
 

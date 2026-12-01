@@ -9,13 +9,9 @@
 
 
       <label class="card-label confidence-label">
-        Confidence: {{ confidence }}
+        Accuracy: {{ accuracy }}
         <span class="confidence-info">
-          {% if confidence == 1 %}
-          - All labels were the same or missed.
-          {% else %}
-          - Based on cross-validation with 3 sets.
-          {% endif %}
+          - share of the {{ num_test }} test images the model labeled correctly.
         </span>
       </label>
 
@@ -41,20 +37,26 @@
 
       <!-- Healthy (Model) -->
       <div class="card health-card horizontal">
-        <h4 class="card-label health-label">Healthy (Model): {{ lenMH }} {{ percentH }}</h4>
+        <h4 class="card-label health-label">Healthy (Model): {{ lenMH }} ({{ percentH }})</h4>
         <div class="scroll-row horizontal">
           {% for idx in range(lenMH) %}
-          <img src="{{ modelH[idx] }}" class="result-thumbnail horizontal" alt="Confidence: {{ probArrH[idx] }}" onclick="showGradCAM('{{ modelH[idx] }}')" style="cursor:pointer; max-width:200px;">
+          <figure class="thumb">
+            <img src="{{ modelH[idx] }}" class="result-thumbnail horizontal" alt="Predicted healthy, {{ probArrH[idx] }} sure" onclick="showGradCAM('{{ modelH[idx] }}')" style="cursor:pointer; max-width:200px;">
+            <figcaption>{{ probArrH[idx] }} sure</figcaption>
+          </figure>
           {% endfor %}
         </div>
       </div>
 
       <!-- Unhealthy (Model) -->
       <div class="card health-card horizontal">
-        <h4 class="card-label health-label">Unhealthy (Model): {{ lenMU }} {{ percentU }}</h4>
+        <h4 class="card-label health-label">Unhealthy (Model): {{ lenMU }} ({{ percentU }})</h4>
         <div class="scroll-row horizontal">
           {% for idx in range(lenMU) %}
-          <img src="{{ modelU[idx] }}" class="result-thumbnail horizontal" alt="Confidence: {{ probArrU[idx] }}" onclick="showGradCAM('{{ modelU[idx] }}')" style="cursor:pointer; max-width:200px;">
+          <figure class="thumb">
+            <img src="{{ modelU[idx] }}" class="result-thumbnail horizontal" alt="Predicted unhealthy, {{ probArrU[idx] }} sure" onclick="showGradCAM('{{ modelU[idx] }}')" style="cursor:pointer; max-width:200px;">
+            <figcaption>{{ probArrU[idx] }} sure</figcaption>
+          </figure>
           {% endfor %}
         </div>
       </div>
