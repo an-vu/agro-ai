@@ -1,24 +1,51 @@
 {% extends "base.html" %}
 
+{# The home screen is only the cork board: no toolbar, no footer #}
+{% block body_class %}board{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
 {% block content %}
 
-<div class="card">
-  <div class="column-container">
-    <div class="homepage-image"></div>
-
-    <div class="column-container">
-      <div class="textbox">
-        <h4 class="main-title">Agro AI</h4>
-
-        <p class="sub-title">Built for education. Trained by you. One image at a time.</p>
-      </div>
-
-      <div class="button-container" style="margin-top: 40px; gap: 50px; scale: 1.1;">
-        <a href="{{ url_for('label') }}"><button class="button">Start Training</button></a>
-        <a href="{{ url_for('about') }}"><button class="button">About Agro-AI</button></a>
+<section class="corkboard">
+  <div class="cork">
+    <div class="note pinned">
+      <p class="brand"><span class="logo">{{ sf('leaf.fill') }}</span>Scarecrow AI</p>
+      <h1>Teach a model to spot sick corn.</h1>
+      <p class="lead">
+        Label photos of corn leaves as healthy or unhealthy, {{ batch_size }} at a time. A small model
+        learns from your answers alone, and you watch its accuracy change after every round.
+      </p>
+      <div class="actions">
+        <a class="button primary large" href="{{ url_for('label') }}">{{ sf('play.fill') }}Start</a>
+        <a class="button large" href="{{ url_for('about') }}">{{ sf('info.circle') }}About</a>
       </div>
     </div>
+
+    <div class="prints">
+      {% for url, label in hero %}
+      <figure class="pinned">
+        <img class="photo" src="{{ url }}" alt="A {{ label }} corn leaf from the dataset">
+        <figcaption class="tag {{ label }}">{{ label|capitalize }}</figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+
+    <ol class="stickies">
+      <li class="sticky pinned">
+        <h3>{{ sf('hand.tap.fill') }}1. Label</h3>
+        <p>Look at {{ batch_size }} field photos and mark each leaf as healthy or unhealthy.</p>
+      </li>
+      <li class="sticky pinned">
+        <h3>{{ sf('brain.head.profile') }}2. Train</h3>
+        <p>The model trains on your labels, then picks the photos it's least sure about for your next round.</p>
+      </li>
+      <li class="sticky pinned">
+        <h3>{{ sf('eye.fill') }}3. See what it learned</h3>
+        <p>Check its accuracy on photos it has never seen, and a heatmap of where it looked.</p>
+      </li>
+    </ol>
   </div>
-</div>
+</section>
 
 {% endblock %}

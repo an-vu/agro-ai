@@ -38,6 +38,14 @@ def prune_old_models():
         except FileNotFoundError:
             pass
 
+# Dataset photos shown on the home page, with their labels from the dataset
+HERO_PHOTOS = [
+    ('DSC05205.JPG', 'healthy'),
+    ('DSC06953.JPG', 'unhealthy'),
+    ('DSC03128.JPG', 'unhealthy'),
+    ('IMG_6700.Jpeg', 'healthy'),
+]
+
 BATCH_SIZE = 10   # images per round of labeling
 POOL_SIZE = 200   # unlabeled images the model scores when picking the next round
 
@@ -77,7 +85,8 @@ def train_on_user_labels():
     loss, accuracy = model.evaluate(test_x, test_y, verbose=0)
     model.save(model_path())
 
-    session['last_round'] = {'accuracy': f'{accuracy * 100:.2f}', 'loss': f'{loss:.3f}'}
+    session['last_round'] = {'accuracy': f'{accuracy * 100:.1f}%', 'loss': f'{loss:.3f}'}
+    session['history'] = session.get('history', []) + [session['last_round']['accuracy']]
 
 def next_batch():
     """Pick the next images to label and remove them from the unlabeled pool.
@@ -167,7 +176,8 @@ def home():
     session['model_id'] = uuid.uuid4().hex
     model.save(model_path())
 
-    return render_template('index.html')
+    hero = [(image_url(name), label) for name, label in HERO_PHOTOS]
+    return render_template('index.html', hero=hero, batch_size=BATCH_SIZE)
 
 @app.route('/about')
 def about():
@@ -218,7 +228,8 @@ def label():
     curr_img = session['form_images'][curr_idx]
     img_path = image_url(curr_img)
 
-    return render_template('label.html', form=form, img_path=img_path, curr_idx=curr_idx+1)
+    return render_template('label.html', form=form, img_path=img_path, curr_idx=curr_idx+1,
+                           total=len(session['form_images']))
 
 @app.route("/intermediate.html",methods=['GET'])
 @requires_session
@@ -231,20 +242,14 @@ def intermediate():
     if 'last_round' not in session:
         return redirect(url_for('label'))
 
-    accuracy = session['last_round']['accuracy']
-    loss = session['last_round']['loss']
-
     # sort the last round's labels to display on intermediate
-    userInput = list(zip(session['x_user'][-10:], session['y_user'][-10:]))
-    userH, userU = [], []
+    last_round = list(zip(session['x_user'][-BATCH_SIZE:], session['y_user'][-BATCH_SIZE:]))
+    healthy = [image_url(img) for img, label in last_round if str(label) == '0']
+    unhealthy = [image_url(img) for img, label in last_round if str(label) == '1']
 
-    for img, label in userInput:
-        if label in '0':
-            userH.append(image_url(img))
-        elif label in '1':
-            userU.append(image_url(img))
-
-    return render_template('intermediate.html', accuracy=accuracy, loss=loss, userH=userH, lenH=len(userH), userU=userU, lenU=len(userU))
+    return render_template('intermediate.html', accuracy=session['last_round']['accuracy'],
+                           loss=session['last_round']['loss'], history=session['history'],
+                           num_test=len(session['x_test']), healthy=healthy, unhealthy=unhealthy)
 
 @app.route("/final.html", methods=["GET"])
 @requires_session
@@ -267,39 +272,26 @@ def final():
     probs = model.predict(x_test_arr, verbose=0).flatten()
     preds = (probs > 0.5).astype(int)
 
-    # Separate image URLs and confidence per predicted label
-    modelH, modelU = [], []
-    probArrH, probArrU = [], []
-
+    # Each prediction as (image URL, how sure the model is of the class it picked)
+    predicted_healthy, predicted_unhealthy = [], []
     for img_name, pred, prob in zip(x_test, preds, probs):
         if pred == 0:
-            modelH.append(image_url(img_name))
-            probArrH.append(f'{(1 - prob) * 100:.0f}%')
+            predicted_healthy.append((image_url(img_name), f'{(1 - prob) * 100:.0f}%'))
         else:
-            modelU.append(image_url(img_name))
-            probArrU.append(f'{prob * 100:.0f}%')
-
-    # Calculate percentages
-    total = len(x_test)
-    lenMH = len(modelH)
-    lenMU = len(modelU)
-    percentH = f'{(lenMH / total) * 100:.2f}%' if total else '0%'
-    percentU = f'{(lenMU / total) * 100:.2f}%' if total else '0%'
+            predicted_unhealthy.append((image_url(img_name), f'{prob * 100:.0f}%'))
 
     # Pull user-labeled data (empty if they skipped straight here from home)
     user_data = list(zip(session.get('x_user', []), session.get('y_user', [])))
-    userH = [image_url(img) for img, label in user_data if str(label) == '0']
-    userU = [image_url(img) for img, label in user_data if str(label) == '1']
-    lenUH = len(userH)
-    lenUU = len(userU)
+    labeled_healthy = [image_url(img) for img, label in user_data if str(label) == '0']
+    labeled_unhealthy = [image_url(img) for img, label in user_data if str(label) == '1']
 
     # Accuracy: the share of test images the model labels correctly
     loss, accuracy = model.evaluate(x_test_arr, y_test_arr, verbose=0)
-    accuracy = f'{accuracy * 100:.2f}%'
 
-    return render_template('final.html', accuracy=accuracy, num_test=total, num_labels=len(user_data), userH=userH, userU=userU, lenUH=lenUH,
-                           lenUU=lenUU, modelH=modelH, modelU=modelU, lenMH=lenMH, lenMU=lenMU,
-                           percentH=percentH, percentU=percentU, probArrH=probArrH, probArrU=probArrU)
+    return render_template('final.html', accuracy=f'{accuracy * 100:.1f}%', num_test=len(x_test),
+                           num_labels=len(user_data),
+                           predicted_healthy=predicted_healthy, predicted_unhealthy=predicted_unhealthy,
+                           labeled_healthy=labeled_healthy, labeled_unhealthy=labeled_unhealthy)
 
 @app.route('/gradcam', methods=['POST'])
 def gradcam():

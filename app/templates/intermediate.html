@@ -1,44 +1,40 @@
 {% extends "base.html" %}
 
+{% block title %}Round {{ history|length }} · Scarecrow AI{% endblock %}
+
 {% block content %}
 
-<div class="column-container">
-  <div class="card-container">
-    <div class="card result-card">
-      <label class="card-label">Accuracy: {{ accuracy }}% | Loss: {{ loss }} | Intermediate Review</label>
-      <div class="row-container">
-        <div class="card health-card">
-          <h4 class="card-label health-label">Healthy (User): {{ lenH }}</h4>
-          <div class="scroll-row">
-            {% for i in userH %}
-              <img src="{{ i }}" class="result-thumbnail" alt="Healthy">
-            {% endfor %}
-          </div>
-        </div>
+<section class="results-head">
+  <p class="eyebrow">Round {{ history|length }} done</p>
+  <h1>{{ accuracy }} accurate</h1>
+  <p class="muted">On {{ num_test }} test photos the model has never seen. Loss {{ loss }}.</p>
+  <ul class="history" aria-label="Accuracy after each round">
+    {% for value in history %}
+    <li>Round {{ loop.index }} · {{ value }}</li>
+    {% endfor %}
+  </ul>
+  <div class="actions">
+    <a class="button primary large" href="{{ url_for('label') }}">{{ sf('plus') }}Label 10 more</a>
+    <a class="button large" href="{{ url_for('final') }}">{{ sf('chart.bar.fill') }}See results</a>
+  </div>
+</section>
 
-        <div class="card health-card">
-          <h4 class="card-label health-label">Unhealthy (User): {{ lenU }}</h4>
-          <div class="scroll-row">
-            {% for i in userU %}
-              <img src="{{ i }}" class="result-thumbnail" alt="Unhealthy">
-            {% endfor %}
-          </div>
-        </div>
+<section class="section">
+  <h2>Your labels this round</h2>
+  <div class="columns">
+    {% for label, urls in [('healthy', healthy), ('unhealthy', unhealthy)] %}
+    <div class="panel">
+      <h3 class="panel-title tag {{ label }}">{{ label|capitalize }} <span class="count">{{ urls|length }}</span></h3>
+      <div class="panel-body thumb-grid">
+        {% for url in urls %}
+        <figure class="thumb"><img src="{{ url }}" alt="Labeled {{ label }}"></figure>
+        {% else %}
+        <p class="empty">None this round.</p>
+        {% endfor %}
       </div>
     </div>
+    {% endfor %}
   </div>
-
-  <div class="navbar-button-container">
-    <a href="{{ url_for('home') }}">
-      <button class="button nav-button">Home</button>
-    </a>
-    <a href="{{ url_for('label') }}">
-      <button class="button nav-button">Keep Training</button>
-    </a>
-    <a href="{{ url_for('final') }}">
-      <button class="button nav-button">Skip to Final Result</button>
-    </a>
-  </div>
-</div>
+</section>
 
 {% endblock %}

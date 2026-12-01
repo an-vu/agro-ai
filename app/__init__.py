@@ -16,5 +16,8 @@ app.config['SESSION_PERMANENT'] = False
 app.config['SESSION_USE_SIGNER'] = True
 app.config['SESSION_REDIS'] = redis.from_url('redis://127.0.0.1:6379')
 
+from app.icons import sf
+app.jinja_env.globals['sf'] = sf
+
 from app import routes
 server_session = Session(app)

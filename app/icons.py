@@ -1,0 +1,39 @@
+"""SF Symbols icons, as SVG files in static/icons/.
+
+Templates call {{ sf('leaf.fill') }} to place one inline; it takes the text's
+size and color. The SVGs are drawn from the SF Pro font, not the font itself,
+because Safari won't let pages use fonts the user installed.
+
+To add an icon: find the symbol's character in SF Pro (copy it from the SF
+Symbols app), add its name and code below, and run scripts/build_icons.py.
+"""
+import os
+
+from markupsafe import Markup
+
+ICON_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'static', 'icons')
+
+SYMBOLS = {
+    'leaf.fill': 0x100973,
+    'play.fill': 0x100284,
+    'info.circle': 0x100174,
+    'checkmark.circle.fill': 0x100063,
+    'xmark.circle.fill': 0x100051,
+    'hand.tap.fill': 0x100B02,
+    'brain.head.profile': 0x100BCF,
+    'eye.fill': 0x1002EE,
+    'plus': 0x10017C,
+    'arrow.counterclockwise': 0x100149,
+    'chart.bar.fill': 0x10043F,
+    'xmark': 0x100184,
+}
+
+_cache = {}
+
+
+def sf(name):
+    """An SF Symbol as inline SVG, or nothing if the icons haven't been built."""
+    if name not in _cache:
+        path = os.path.join(ICON_DIR, f'{name}.svg')
+        _cache[name] = Markup(open(path).read()) if os.path.exists(path) else Markup('')
+    return _cache[name]

@@ -1,90 +1,82 @@
 {% extends "base.html" %}
 
+{% block title %}Results · Scarecrow AI{% endblock %}
+
 {% block content %}
 
-<div class="column-container">
-  <div class="card-container">
-    <div class="card result-card">
-      <label class="card-label">Final Result: trained on {{ num_labels }} of your labels</label>
+<section class="results-head">
+  <p class="eyebrow">Results</p>
+  <h1>{{ accuracy }} accurate</h1>
+  <p class="muted">
+    Trained on {{ num_labels }} of your labels and tested on {{ num_test }} photos it has never seen.
+    Click any photo to see where the model looked.
+  </p>
+  <div class="actions">
+    <a class="button primary large" href="{{ url_for('label') }}">{{ sf('plus') }}Label 10 more</a>
+    <a class="button large" href="{{ url_for('home') }}">{{ sf('arrow.counterclockwise') }}Start over</a>
+  </div>
+</section>
 
-
-      <label class="card-label confidence-label">
-        Accuracy: {{ accuracy }}
-        <span class="confidence-info">
-          - share of the {{ num_test }} test images the model labeled correctly.
-        </span>
-      </label>
-
-      <!-- Healthy (User) -->
-      <div class="card health-card horizontal">
-        <h4 class="card-label health-label">Healthy (User): {{ lenUH }}</h4>
-        <div class="scroll-row horizontal">
-          {% for idx in range(lenUH) %}
-          <img src="{{ userH[idx] }}" class="result-thumbnail horizontal" alt="Healthy" onclick="showGradCAM('{{ userH[idx] }}')" style="cursor:pointer; max-width:200px;">
-          {% endfor %}
-        </div>
-      </div>
-
-      <!-- Unhealthy (User) -->
-      <div class="card health-card horizontal">
-        <h4 class="card-label health-label">Unhealthy (User): {{ lenUU }}</h4>
-        <div class="scroll-row horizontal">
-          {% for idx in range(lenUU) %}
-          <img src="{{ userU[idx] }}" class="result-thumbnail horizontal" alt="Unhealthy" onclick="showGradCAM('{{ userU[idx] }}')" style="cursor:pointer; max-width:200px;">
-          {% endfor %}
-        </div>
-      </div>
-
-      <!-- Healthy (Model) -->
-      <div class="card health-card horizontal">
-        <h4 class="card-label health-label">Healthy (Model): {{ lenMH }} ({{ percentH }})</h4>
-        <div class="scroll-row horizontal">
-          {% for idx in range(lenMH) %}
+<section class="section">
+  <h2>The model's predictions</h2>
+  <div class="columns">
+    {% for label, predictions in [('healthy', predicted_healthy), ('unhealthy', predicted_unhealthy)] %}
+    <div class="panel">
+      <h3 class="panel-title tag {{ label }}">
+        {{ label|capitalize }} <span class="count">{{ predictions|length }} of {{ num_test }}</span>
+      </h3>
+      <div class="panel-body thumb-grid">
+        {% for url, sure in predictions %}
+        <button class="thumb-button" type="button" data-image="{{ url }}" data-caption="Predicted {{ label }}, {{ sure }} sure">
           <figure class="thumb">
-            <img src="{{ modelH[idx] }}" class="result-thumbnail horizontal" alt="Predicted healthy, {{ probArrH[idx] }} sure" onclick="showGradCAM('{{ modelH[idx] }}')" style="cursor:pointer; max-width:200px;">
-            <figcaption>{{ probArrH[idx] }} sure</figcaption>
+            <img src="{{ url }}" alt="Predicted {{ label }}, {{ sure }} sure" loading="lazy">
+            <figcaption>{{ sure }} sure</figcaption>
           </figure>
-          {% endfor %}
-        </div>
+        </button>
+        {% else %}
+        <p class="empty">The model called none of the test photos {{ label }}.</p>
+        {% endfor %}
       </div>
-
-      <!-- Unhealthy (Model) -->
-      <div class="card health-card horizontal">
-        <h4 class="card-label health-label">Unhealthy (Model): {{ lenMU }} ({{ percentU }})</h4>
-        <div class="scroll-row horizontal">
-          {% for idx in range(lenMU) %}
-          <figure class="thumb">
-            <img src="{{ modelU[idx] }}" class="result-thumbnail horizontal" alt="Predicted unhealthy, {{ probArrU[idx] }} sure" onclick="showGradCAM('{{ modelU[idx] }}')" style="cursor:pointer; max-width:200px;">
-            <figcaption>{{ probArrU[idx] }} sure</figcaption>
-          </figure>
-          {% endfor %}
-        </div>
-      </div>
-
-      <!-- Modal HTML -->
-      <div id="gradcamModal" style="display:none; position:fixed; top:10%; left:10%; width:80%; height:80%; background:white; border:2px solid #000; z-index:1000; padding:20px; overflow:auto;">
-        <span onclick="document.getElementById('gradcamModal').style.display='none'" style="cursor:pointer; float:right; font-size:24px;">&times;</span>
-        <h3>Grad-CAM Visualization</h3>
-        <div style="display:flex; flex-wrap:wrap; gap:20px;">
-            <div>
-                <p>Original</p>
-                <img id="originalImage" src="" style="max-width:300px;">
-            </div>
-            <div>
-                <p>Grad-CAM</p>
-                <img id="gradcamImage" src="" style="max-width:300px;">
-            </div>
-        </div>
-      </div>
-
     </div>
+    {% endfor %}
   </div>
+</section>
 
-  <div class="navbar-button-container">
-    <a href="{{ url_for('home') }}">
-      <button class="button nav-button">Home</button>
-    </a>
+<section class="section">
+  <h2>Your labels</h2>
+  <div class="columns">
+    {% for label, urls in [('healthy', labeled_healthy), ('unhealthy', labeled_unhealthy)] %}
+    <div class="panel">
+      <h3 class="panel-title tag {{ label }}">{{ label|capitalize }} <span class="count">{{ urls|length }}</span></h3>
+      <div class="panel-body thumb-grid">
+        {% for url in urls %}
+        <button class="thumb-button" type="button" data-image="{{ url }}" data-caption="You labeled it {{ label }}">
+          <figure class="thumb"><img src="{{ url }}" alt="You labeled it {{ label }}" loading="lazy"></figure>
+        </button>
+        {% else %}
+        <p class="empty">No labels yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
   </div>
-</div>
+</section>
+
+<dialog class="viewer" id="viewer">
+  <div class="panel-title">
+    <span id="viewerCaption"></span>
+    <button class="button" type="button" data-close>{{ sf('xmark') }}Close</button>
+  </div>
+  <div class="viewer-images">
+    <figure>
+      <img class="photo" id="viewerPhoto" alt="The photo">
+      <figcaption>Photo</figcaption>
+    </figure>
+    <figure>
+      <img class="photo" id="viewerHeatmap" alt="Heatmap of where the model looked">
+      <figcaption>Where the model looked: warmer colors mattered more to its prediction.</figcaption>
+    </figure>
+  </div>
+</dialog>
 
 {% endblock %}

@@ -1,34 +1,29 @@
 {% extends "base.html" %}
 
+{% block title %}Label {{ curr_idx }} of {{ total }} · Scarecrow AI{% endblock %}
+
 {% block content %}
 
-<div class="column-container">
-  <div class="card-container">
-    <div class="card label-card">
-      <label class="card-label">Agro AI 2025</label>
-      <div class="image-container">
-        <img src="{{ img_path }}" alt="Training Image" class="training-image">
-      </div>
-      <br/>
-      <div class="textbox add-label-textbox">
-        <h4 class="main-title" style="font-size: 2rem;  margin: 0;">Training AI</h4>
-        <h4 class="sub-title" style="font-size: 1.3rem; margin: 0;">Use the buttons to label an image as "Healthy" or "Unhealthy" {{ curr_idx }}/10</h4>
-        <form class="label-form" action="" method="post">
-          {{ form.hidden_tag() }}
-          {{ form.choice() }}
-          {{ form.submit(class_="button primary-button") }}
-        </form>
-      </div>
+<section class="label-page">
+  <img class="photo" src="{{ img_path }}" alt="Corn leaf to label">
+
+  <div class="panel label-panel">
+    <h2 class="panel-title">Photo {{ curr_idx }} of {{ total }}</h2>
+    <div class="panel-body">
+      <div class="progress-bar"><span style="width: {{ (curr_idx - 1) / total * 100 }}%"></span></div>
+
+      <h3>Is this leaf healthy?</h3>
+      <p>Look for long tan or gray lesions on the leaf.</p>
+
+      <form class="choices" method="post">
+        {{ form.hidden_tag() }}
+        <button class="button healthy" type="submit" name="choice" value="0">{{ sf('checkmark.circle.fill') }}Healthy</button>
+        <button class="button unhealthy" type="submit" name="choice" value="1">{{ sf('xmark.circle.fill') }}Unhealthy</button>
+      </form>
+
+      <a class="skip" href="{{ url_for('final') }}">Skip to results</a>
     </div>
   </div>
-  <div class="navbar-button-container">
-    <a href="{{ url_for('home') }}">
-      <button class="button nav-button">Home</button>
-    </a>
-    <a href="{{ url_for('final') }}">
-      <button class="button nav-button">Skip to Final Result</button>
-    </a>
-  </div>
-</div>
+</section>
 
 {% endblock %}

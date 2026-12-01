@@ -2,36 +2,35 @@
 <html lang="en">
 
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Agro AI 2025</title>
-
-  <!-- Shared styles -->
+  <title>{% block title %}Scarecrow AI{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='styles/common.css') }}">
-
-  <!-- Google Fonts -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,400,500,700&display=swap">
 </head>
 
-<body>
-  <div class="container mt-3">
-    {% with messages = get_flashed_messages() %}
-    {% if messages %}
-    <ul class="alert alert-info">
-      {% for message in messages %}
-      <li>{{ message }}</li>
-      {% endfor %}
-    </ul>
-    {% endif %}
-    {% endwith %}
+<body class="{% block body_class %}{% endblock %}">
+  {% block header %}
+  <header class="toolbar">
+    <div class="wrap">
+      <a class="brand" href="{{ url_for('home') }}"><span class="logo">{{ sf('leaf.fill') }}</span>Scarecrow AI</a>
+      <nav class="segmented">
+        <a href="{{ url_for('label') }}" {% if request.endpoint in ('label', 'intermediate', 'final') %}class="active"{% endif %}>Train</a>
+        <a href="{{ url_for('about') }}" {% if request.endpoint == 'about' %}class="active"{% endif %}>About</a>
+      </nav>
+    </div>
+  </header>
+  {% endblock %}
 
+  <main class="wrap">
     {% block content %}{% endblock %}
-  </div>
+  </main>
 
-  <!-- Footer (hidden in .css) -->
-  <footer class="footer">
-    <p>&copy; mAIze 2025</p>
+  {% block footer %}
+  <footer class="site-footer">
+    <div class="wrap">Scarecrow AI · Built for education. Trained by you. One image at a time.</div>
   </footer>
+  {% endblock %}
 
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
