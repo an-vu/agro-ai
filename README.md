@@ -36,8 +36,8 @@ This project aims to build trust among farmers in artificial intelligence by dem
 
 ### Requirements
 
-- Python **3.9.11**  
-  *(Newest Python version with Keras/TensorFlow support as of 5/9/25)*
+- Python **3.10, 3.11 or 3.12** (tested on 3.11)  
+  *(TensorFlow 2.16 doesn't support 3.13 or newer)*
 
 ---
 

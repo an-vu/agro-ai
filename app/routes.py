@@ -9,14 +9,44 @@ from wtforms import RadioField, SubmitField
 from wtforms.validators import DataRequired
 from sklearn.model_selection import train_test_split
 from PIL import Image
-import os, cv2, pandas as pd, numpy as np, time, keras, tensorflow as tf
+from functools import wraps
+import os, glob, uuid, base64, cv2, pandas as pd, numpy as np, time, keras, tensorflow as tf
 
 class LabelForm(FlaskForm):
     choice = RadioField(u'Label', choices=[(0, u'Healthy'), (1, u'Unhealthy')], validators = [DataRequired(message='Cannot be empty')])
     submit = SubmitField('Add Label')
 
-MODEL_PATH = os.path.join(os.path.dirname(__file__), 'static', 'model.weights.keras')
+# Each session trains its own model, saved here (outside static/ so it can't be downloaded).
+MODELS_DIR = os.path.join(app.instance_path, 'models')
+MODEL_MAX_AGE = 24 * 60 * 60  # seconds; older session models are deleted
 tf.config.run_functions_eagerly(True)
+
+def model_path(model_id=None):
+    """Path of a session's model file. Defaults to the current session."""
+    return os.path.join(MODELS_DIR, f"{model_id or session['model_id']}.keras")
+
+def has_model():
+    """True if this session has started training and its model file still exists."""
+    return 'model_id' in session and os.path.exists(model_path())
+
+def prune_old_models():
+    """Delete models from sessions that were abandoned more than MODEL_MAX_AGE ago."""
+    cutoff = time.time() - MODEL_MAX_AGE
+    for path in glob.glob(os.path.join(MODELS_DIR, '*.keras')):
+        try:
+            if os.path.getmtime(path) < cutoff:
+                os.remove(path)
+        except FileNotFoundError:
+            pass
+
+def requires_session(view):
+    """Send visitors without a training session to the home page, which starts one."""
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not has_model():
+            return redirect(url_for('home'))
+        return view(*args, **kwargs)
+    return wrapped
 
 @app.route("/", methods=['GET'])
 @app.route("/index.html",methods=['GET'])
@@ -24,8 +54,11 @@ def home():
     """
     Operates the root (/) and index(index.html) web pages.
     """
-    # wipe cookies
+    # wipe cookies, and this session's old model if it had one
+    old_model_id = session.get('model_id')
     session.clear()
+    if old_model_id and os.path.exists(model_path(old_model_id)):
+        os.remove(model_path(old_model_id))
 
     # step 1 - preprocess csv, get labels, randomize data
     path = os.path.join(os.path.dirname(__file__), 'static', 'imgAnnotations.csv')
@@ -65,7 +98,11 @@ def home():
 
     model = keras.Model(inputs=inputLayer, outputs=output)
     model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
-    model.save(MODEL_PATH)
+
+    os.makedirs(MODELS_DIR, exist_ok=True)
+    prune_old_models()
+    session['model_id'] = uuid.uuid4().hex
+    model.save(model_path())
 
     return render_template('index.html')
 
@@ -74,15 +111,13 @@ def about():
     return render_template('about.html')
 
 @app.route("/label.html", methods=['GET', 'POST'])
+@requires_session
 def label():
     """
     Operates the label(label.html) web page.
     Initializes session data if needed and handles labeling logic.
     """
-    # step 1 - verify user properly initialized app (thru home)
-    if 'x_train' not in session or 'y_train' not in session:
-        return redirect(url_for('home'))
-
+    # step 1 - the requires_session check makes sure the user started at home
     form = LabelForm()
 
     # step 2 - clear cookies necessary for labeling
@@ -123,10 +158,15 @@ def label():
     return render_template('label.html', form=form, img_path=img_path, curr_idx=curr_idx+1)
 
 @app.route("/intermediate.html",methods=['GET'])
+@requires_session
 def intermediate():
     """
     Operates the intermediate(intermediate.html) web page.
     """
+    # nothing to train on until the user finishes a round of labels
+    if not session.get('x_user'):
+        return redirect(url_for('label'))
+
     # step 1 - preprocess data
     x_user = session['x_user']
     y_user = session['y_user']
@@ -163,7 +203,7 @@ def intermediate():
     test_y = np.array(y_test).astype(np.int32).reshape(-1, 1)
 
     # step 2 - load, compile, and feed model
-    model = keras.models.load_model(MODEL_PATH)
+    model = keras.models.load_model(model_path())
     model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
     
     model.fit(x_user, y_user, epochs=1, batch_size=len(x_user), verbose=1)
@@ -172,7 +212,7 @@ def intermediate():
     loss = f'{loss * 100:.2f}'
     accuracy = f'{accuracy * 100:.2f}'
 
-    model.save(MODEL_PATH)
+    model.save(model_path())
 
     # step 3 - sort user inputs to display on intermediate
     userInput = list(zip(session['x_user'][-10:], session['y_user'][-10:]))
@@ -187,9 +227,10 @@ def intermediate():
     return render_template('intermediate.html', accuracy=accuracy, loss=loss, userH=userH, lenH=len(userH), userU=userU, lenU=len(userU))
 
 @app.route("/final.html", methods=["GET"])
+@requires_session
 def final():
     # Load model
-    model = keras.models.load_model(MODEL_PATH)
+    model = keras.models.load_model(model_path())
 
     # Load train image names and labels
     x_train = session.get('x_train', [])
@@ -217,7 +258,7 @@ def final():
 
         model.fit(batch_imgs, batch_labels, epochs=1, batch_size=len(batch_imgs), verbose=1)
 
-    model.save(MODEL_PATH)
+    model.save(model_path())
 
     # Load test image names and labels
     x_test = session['x_test']
@@ -256,8 +297,8 @@ def final():
     percentH = f'{(lenMH / total) * 100:.2f}%' if total else '0%'
     percentU = f'{(lenMU / total) * 100:.2f}%' if total else '0%'
 
-    # Pull user-labeled data
-    user_data = list(zip(session['x_user'], session['y_user']))
+    # Pull user-labeled data (empty if they skipped straight here from home)
+    user_data = list(zip(session.get('x_user', []), session.get('y_user', [])))
     userH = [url_for('static', filename=f'imgHandheld/{img}') for img, label in user_data if str(label) == '0']
     userU = [url_for('static', filename=f'imgHandheld/{img}') for img, label in user_data if str(label) == '1']
     lenUH = len(userH)
@@ -273,6 +314,9 @@ def final():
 
 @app.route('/gradcam', methods=['POST'])
 def gradcam():
+    if not has_model():
+        return jsonify({'error': 'No training session. Start again from the home page.'}), 400
+
     imgName = request.json.get('image_path').split('/')[-1]
     imgPath = os.path.join(os.path.dirname(__file__), 'static', 'imgHandheld', imgName)
 
@@ -280,16 +324,21 @@ def gradcam():
     img = Image.open(imgPath).convert('RGB').resize((256, 256))
     imgArr = np.expand_dims(np.array(img, dtype=np.float32) / 255.0, axis=0)
 
-    # Load keras models
-    model = keras.models.load_model(os.path.join(os.path.dirname(__file__), 'static', 'model.weights.keras'))
+    # Load this session's model
+    model = keras.models.load_model(model_path())
 
-    # Generate heatmap
+    # Generate heatmap. It's returned inline rather than saved to static/, so two
+    # sessions looking at the same image never overwrite each other's heatmap.
     hmpArr = make_gradcam_heatmap(imgArr, model)
-    hmpName = save_and_overlay_heatmap(imgName, imgPath, hmpArr)
+    return jsonify({'gradcam_url': overlay_heatmap(imgPath, hmpArr)})
 
-    return jsonify({'gradcam_url': url_for('static', filename=f'imgHeatmap/{hmpName}')})
+def make_gradcam_heatmap(imgArr, model):
+    """Grad-CAM heatmap for whichever class the model predicts for this image.
 
-def make_gradcam_heatmap(imgArr, model, pred_index=None):
+    The model has one sigmoid output: the probability that the leaf is unhealthy.
+    For an image it calls healthy, the heatmap explains the healthy score (1 - p)
+    instead, so it shows what made the model say "healthy".
+    """
     # Create model mapping input -> attention layer + output
     grad_model = keras.models.Model(
         inputs=model.input,
@@ -298,12 +347,11 @@ def make_gradcam_heatmap(imgArr, model, pred_index=None):
 
     with tf.GradientTape() as tape:
         last_conv_layer_output, preds = grad_model(imgArr)
-        if pred_index is None:
-            pred_index = tf.argmax(preds[0])
-        class_channel = preds[:, pred_index]
+        unhealthy = preds[:, 0]
+        score = unhealthy if float(unhealthy[0]) >= 0.5 else 1 - unhealthy
 
     # Compute gradients
-    grads = tape.gradient(class_channel, last_conv_layer_output)
+    grads = tape.gradient(score, last_conv_layer_output)
     pooled_grads = tf.reduce_mean(grads, axis=(0, 1, 2))
 
     # Weight the channels by importance
@@ -311,21 +359,25 @@ def make_gradcam_heatmap(imgArr, model, pred_index=None):
     heatmap = last_conv_layer_output @ pooled_grads[..., tf.newaxis]
     heatmap = tf.squeeze(heatmap)
 
-    # Normalize the heatmap
-    heatmap = tf.maximum(heatmap, 0) / tf.math.reduce_max(heatmap)
+    # Keep only regions that support the prediction, scaled to 0-1. If none do,
+    # the heatmap stays all zero instead of dividing by zero.
+    heatmap = tf.maximum(heatmap, 0)
+    peak = tf.math.reduce_max(heatmap)
+    if peak > 0:
+        heatmap = heatmap / peak
     return heatmap.numpy()
 
-def save_and_overlay_heatmap(imgName, imgPath, hmpArr, alpha=0.4):
+def overlay_heatmap(imgPath, hmpArr, alpha=0.4, max_side=800):
+    """Blend the heatmap over the image and return it as a JPEG data URL."""
     img = cv2.imread(imgPath)
+    scale = max_side / max(img.shape[:2])
+    if scale < 1:
+        img = cv2.resize(img, (round(img.shape[1] * scale), round(img.shape[0] * scale)), interpolation=cv2.INTER_AREA)
 
-    hmpName = f'heatmap_{imgName}'
     hmpArr = cv2.resize(hmpArr, (img.shape[1], img.shape[0]))
     hmpArr = np.uint8(255 * hmpArr)
     hmpColor = cv2.applyColorMap(hmpArr, cv2.COLORMAP_JET)
     hmpOverlay = cv2.addWeighted(img, 1 - alpha, hmpColor, alpha, 0)
 
-    hmpPath = os.path.join(os.path.dirname(__file__), 'static', 'imgHeatmap', f'heatmap_{imgName}')
-    os.makedirs(os.path.dirname(hmpPath), exist_ok=True)
-    cv2.imwrite(hmpPath, hmpOverlay)
-
-    return hmpName
+    ok, jpeg = cv2.imencode('.jpg', hmpOverlay, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    return 'data:image/jpeg;base64,' + base64.b64encode(jpeg.tobytes()).decode('ascii')

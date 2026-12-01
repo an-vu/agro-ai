@@ -1,0 +1,11 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Per-session models and the image cache (see app/images.py)
+instance/
+
+# macOS
+.DS_Store
