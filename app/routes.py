@@ -41,6 +41,13 @@ def prune_old_models():
 BATCH_SIZE = 10   # images per round of labeling
 POOL_SIZE = 200   # unlabeled images the model scores when picking the next round
 
+# With only a few dozen labels, one pass teaches the model almost nothing, and
+# BatchNorm's default momentum (0.99) leaves its prediction-time statistics near
+# their starting values, so every image gets the same ~51% score. Several passes
+# per round and a faster momentum let the labels show up in the predictions.
+EPOCHS_PER_ROUND = 10
+BN_MOMENTUM = 0.9
+
 def image_url(name):
     """URL of an image's small display copy (the originals are 6000x4000)."""
     return url_for('static', filename=display_file(name))
@@ -58,7 +65,15 @@ def train_on_user_labels():
 
     model = keras.models.load_model(model_path())
     model.compile(optimizer='adam', loss='binary_crossentropy', metrics=['accuracy'])
-    model.fit(x_user, y_user, epochs=1, batch_size=len(x_user), verbose=0)
+    # Weight the classes equally, so a round with more unhealthy labels doesn't
+    # teach the model to call everything unhealthy.
+    n_unhealthy = int(y_user.sum())
+    n_healthy = len(y_user) - n_unhealthy
+    class_weight = None
+    if n_healthy and n_unhealthy:
+        class_weight = {0: len(y_user) / (2 * n_healthy), 1: len(y_user) / (2 * n_unhealthy)}
+
+    model.fit(x_user, y_user, epochs=EPOCHS_PER_ROUND, batch_size=BATCH_SIZE, class_weight=class_weight, verbose=0)
     loss, accuracy = model.evaluate(test_x, test_y, verbose=0)
     model.save(model_path())
 
@@ -130,13 +145,13 @@ def home():
     # step 2 - create model, compile model, save bare model to static
     inputLayer = keras.Input(shape=(256, 256, 3), name='input_layer')
     x = keras.layers.Conv2D(32, (3, 3), activation='relu', padding='same')(inputLayer)
-    x = keras.layers.BatchNormalization()(x)
+    x = keras.layers.BatchNormalization(momentum=BN_MOMENTUM)(x)
     x = keras.layers.MaxPooling2D((2, 2))(x)
     x = keras.layers.Conv2D(64, (3, 3), activation='relu', padding='same')(x)
-    x = keras.layers.BatchNormalization()(x)
+    x = keras.layers.BatchNormalization(momentum=BN_MOMENTUM)(x)
     x = keras.layers.MaxPooling2D((2, 2))(x)
     x = keras.layers.Conv2D(128, (3, 3), activation='relu', padding='same')(x)
-    x = keras.layers.BatchNormalization()(x)
+    x = keras.layers.BatchNormalization(momentum=BN_MOMENTUM)(x)
     x = keras.layers.MaxPooling2D((2, 2))(x)
     x = keras.layers.Conv2D(128, (3, 3), activation='relu', padding='same', name="attention_layer")(x)
     x = keras.layers.GlobalAveragePooling2D()(x)
