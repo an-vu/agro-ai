@@ -77,23 +77,6 @@
         </div>
       </div>
 
-      <script>
-      function showGradCAM(imagePath) {
-        fetch('/gradcam', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ image_path: imagePath })
-        })
-        .then(response => response.json())
-        .then(data => {
-            document.getElementById('originalImage').src = imagePath;
-            document.getElementById('gradcamImage').src = data.gradcam_url;
-            document.getElementById('gradcamModal').style.display = 'block';
-        })
-        .catch(error => console.error('Error:', error));
-      }
-      </script>
-
     </div>
   </div>
 

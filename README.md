@@ -12,7 +12,7 @@ This project aims to build trust among farmers in artificial intelligence by dem
   Users will interact with a web-based interface to label images of corn as either healthy or unhealthy.
 
 - **Machine Learning Integration:**  
-  The system employs active learning, meaning it refines its model based on user-provided labels.
+  Each session trains its own small CNN using only the labels that user gives. It uses active learning: after the first round, the model picks the images it's least sure about for the user to label next (uncertainty sampling). After each round, the app shows the model's accuracy on held-out test images, and the final page shows its predictions with Grad-CAM heatmaps.
 
 ---
 
@@ -44,21 +44,26 @@ This project aims to build trust among farmers in artificial intelligence by dem
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/alan-r03/agro-ai.git
-````
+git clone https://github.com/an-vu/agro-ai.git
+cd agro-ai
+```
 
 ---
 
-### 2. Static Files Setup
+### 2. Download the Images
 
-* Create a `/static` directory inside `/app` if not already present:
-  `/app/static`
-* Download, unzip, and place **all images** into:
-  `/app/static/imgHandheld`
-* Download, unzip, and place **imgAnnotations.csv** into:
-  `/app/static`
-* Files can be found here:
-  [Download Link](https://unomail-my.sharepoint.com/:f:/g/personal/alanramirez_unomaha_edu/EpaXuPd3h55HmHWkGkiRuI4BT69kCWVeY8orjI3qdcaY_w?e=ytg8tf)
+The images come from the public dataset [Image set for deep learning: field images of maize annotated with disease symptoms](https://osf.io/p67rz/) on OSF. The app uses its handheld set: 1,787 photos, 10.2 GB compressed. The labels (`app/static/imgAnnotations.csv`) are already in the repo. They're the dataset's `annotations_handheld.csv`.
+
+From the repo folder:
+
+```bash
+curl -L -C - -o images_handheld.tar.gz https://files.osf.io/v1/resources/p67rz/providers/googledrive/Images/images_handheld.tar.gz
+tar -xzf images_handheld.tar.gz
+mv images_handheld/* app/static/imgHandheld/
+rm -r images_handheld images_handheld.tar.gz
+```
+
+If the download stops partway, run the `curl` line again. `-C -` resumes where it left off.
 
 ---
 
@@ -141,8 +146,17 @@ It writes small display copies to `app/static/imgDisplay/` and a 256×256 array 
    ```bash
    python runApp.py
    ```
+
+   For local development, `FLASK_DEBUG=1 python runApp.py` reloads on code changes and shows a debugger on errors. Never turn debug mode on for a shared server.
 3. Open a browser and go to:
 
    ```
    http://127.0.0.1:5000
    ```
+
+   On macOS, use `127.0.0.1`, not `localhost`. AirPlay Receiver also listens on port 5000, and `localhost` can reach it instead, which shows a blank "403 Forbidden".
+
+### Settings
+
+- **`SECRET_KEY`:** signs session cookies. Set it to a long random value on any shared or deployed server. If it isn't set, the app makes a random one at startup, which signs everyone out whenever it restarts.
+- **`FLASK_DEBUG=1`:** debug mode, for local development only.
