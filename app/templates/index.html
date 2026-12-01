@@ -12,6 +12,9 @@
       </p>
       <div class="actions">
         <a class="button primary large" href="{{ url_for('label') }}">{{ sf('play.fill') }}Start</a>
+        {% if last_report %}
+        <a class="button large" href="{{ url_for('report') }}">{{ sf('list.clipboard.fill') }}Report</a>
+        {% endif %}
         <a class="button large" href="{{ url_for('about') }}">{{ sf('info.circle') }}About</a>
       </div>
     </div>

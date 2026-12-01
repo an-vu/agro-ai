@@ -243,6 +243,20 @@ main {
   gap: 10px;
 }
 
+/* Three buttons in a row, as when there's a report to open, sit closer together and
+   closer to their labels, so the row stays on one line */
+.actions:has(> :nth-child(3)) {
+  gap: 8px;
+}
+
+.actions:has(> :nth-child(3)) .button {
+  padding: 0 13px;
+}
+
+.actions:has(> :nth-child(3)) .button.large {
+  padding: 0 15px;
+}
+
 /* ----- Healthy and unhealthy ----- */
 
 /* A glossy colored dot before the word */
@@ -708,14 +722,15 @@ main {
   overflow-y: auto;
 }
 
-/* Accuracy after each round as glossy bars on a 0 to 100% scale */
+/* Glossy bars on a 0 to 100% scale, each with its value above and its name below.
+   The accuracy chart's first bar, from before the user's labels, is silver. */
 .chart {
   display: flex;
   align-items: flex-end;
   gap: 8px;
-  height: 110px;
+  height: 120px;
   margin: 13px 0 0;
-  padding: 0 0 18px;
+  padding: 16px 0 18px;  /* room for the value over a full bar, and the names under */
   border-bottom: 1px solid rgba(48, 48, 46, .3);
   list-style: none;
 }
@@ -730,6 +745,7 @@ main {
 }
 
 .chart .bar {
+  position: relative;
   width: 100%;
   height: calc(var(--value) * 1%);
   border: 1px solid #3e6290;
@@ -743,13 +759,28 @@ main {
   background: linear-gradient(90deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, 0) 55%), linear-gradient(#5f83b3, #2f5a91);
 }
 
-.chart-label {
+.chart li.start .bar {
+  border-color: var(--frame-dark);
+  background: linear-gradient(90deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 55%), linear-gradient(#e6e4df, #b9b6af);
+}
+
+.chart-label,
+.chart-value {
   position: absolute;
-  bottom: -18px;
   left: 50%;
   transform: translateX(-50%);
   font-size: 11px;
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.chart-label {
+  bottom: -18px;
+}
+
+.chart-value {
+  bottom: 100%;
+  margin-bottom: 2px;
 }
 
 /* The latest few labels, as small prints */
@@ -767,6 +798,274 @@ main {
   border: 2px solid #fff;
   border-radius: 2px;
   box-shadow: 0 1px 3px rgba(48, 48, 46, .35);
+}
+
+/* A link at the end of a card's title, such as the round board's link to its report */
+.cards h3 .more {
+  margin-left: auto;
+  font-size: var(--size-small);
+}
+
+/* ----- Report ----- */
+
+/* Right and wrong by class, shaded like a heatmap: each recessed well is as deep a blue
+   as its share of its row (--share, 0 to 1), under the era's gloss. The spacing between
+   wells would add a margin around the table, so it's pulled out by as much. */
+.matrix {
+  width: calc(100% + 16px);
+  margin: 5px -8px -8px;
+  border-spacing: 8px;
+  table-layout: fixed;
+}
+
+.matrix th {
+  color: var(--muted);
+  font-size: var(--size-small);
+  font-weight: 600;
+  text-align: center;
+}
+
+.matrix th[scope="row"] {
+  width: 84px;
+  color: var(--fg);
+  text-align: left;
+}
+
+.matrix tbody td {
+  padding: 5px;
+  border: 1px solid rgba(48, 48, 46, .2);
+  border-radius: 6px;
+  background:
+    linear-gradient(rgba(255, 255, 255, .3), rgba(255, 255, 255, 0) 50%),
+    linear-gradient(rgba(47, 90, 145, var(--share)), rgba(47, 90, 145, var(--share))),
+    #f6f4ef;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .16), 0 1px #fff;
+  text-align: center;
+}
+
+.matrix td.deep {
+  border-color: #2c4a70;
+}
+
+.matrix strong {
+  display: block;
+  font: 400 var(--size-title) / 1 var(--font-display);
+  letter-spacing: -.02em;
+  text-shadow: var(--engrave);
+}
+
+.matrix td span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.matrix td.deep strong,
+.matrix td.deep span {
+  color: #fff;
+  text-shadow: var(--emboss);
+}
+
+/* The scores under the report's headline: four small wells, each number over its name */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 21px 0 0;
+}
+
+.metrics div {
+  display: flex;
+  flex-direction: column-reverse;  /* the number (dd) above its name (dt) */
+  padding: 8px 5px;
+  border: 1px solid rgba(48, 48, 46, .2);
+  border-radius: 6px;
+  background: linear-gradient(#efede7, #fbfaf6);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, .16), 0 1px #fff;
+  text-align: center;
+  cursor: help;
+}
+
+.metrics dd {
+  margin: 0;
+  font: 400 var(--size-title) / 1.1 var(--font-display);
+  letter-spacing: -.02em;
+  text-shadow: var(--engrave);
+}
+
+.metrics dt {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* "Where it looked": one photo as its heatmap, filling the paper above a color scale
+   and a caption */
+.looked {
+  display: flex;
+  flex-direction: column;
+  padding: 21px;
+}
+
+.looked h3,
+.disagreed h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--size-body);
+}
+
+.looked h3 .sf,
+.disagreed h3 .sf {
+  color: var(--muted);
+}
+
+.looked .featured {
+  flex: 1;
+  min-height: 0;
+  margin-top: 13px;
+}
+
+.looked .photo {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.looked p {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: var(--size-small);
+}
+
+/* The heatmap's colors from least to most, as OpenCV's jet colormap draws them */
+.heat-scale {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.looked .heat-scale {
+  margin-top: 13px;
+  font-size: 11px;
+}
+
+.heat-scale .scale {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #00008f, #00f 12%, #0ff 38%, #ff0 62%, #f00 88%, #800000);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .3), 0 1px #fff;
+}
+
+/* The mistakes paper ends with the labels where the user disagreed with the dataset */
+.disagreed {
+  margin-top: 13px;
+  padding-top: 13px;
+  border-top: 1px solid rgba(48, 48, 46, .15);
+}
+
+.disagreed .mini-thumbs {
+  margin-top: 0;
+}
+
+.disagreed p {
+  color: var(--muted);
+  font-size: var(--size-small);
+}
+
+/* Line charts drawn as SVG (app/charts.py): faint gridlines, a blue line over a fading
+   fill, and a dot on each value, the latest filled */
+.line-chart {
+  display: block;
+  width: 100%;
+  margin-top: 13px;
+  overflow: visible;
+}
+
+.line-chart .grid {
+  stroke: rgba(48, 48, 46, .14);
+}
+
+.line-chart .frame {
+  fill: rgba(255, 255, 255, .25);
+  stroke: rgba(48, 48, 46, .3);
+}
+
+.line-chart .chance {
+  stroke: rgba(48, 48, 46, .45);
+  stroke-dasharray: 4 3;
+}
+
+.line-chart .line {
+  fill: none;
+  stroke: #2f5a91;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.line-chart circle {
+  fill: #fff;
+  stroke: #2f5a91;
+  stroke-width: 2;
+}
+
+.line-chart .start circle {
+  stroke: var(--frame-dark);
+}
+
+.line-chart .last circle {
+  fill: #2f5a91;
+  stroke: #fff;
+}
+
+.line-chart text {
+  fill: var(--muted);
+  font-family: var(--font);
+  font-size: 10px;
+}
+
+.line-chart .value {
+  fill: var(--fg);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* The ROC curve beside its AUC */
+.roc {
+  display: flex;
+  align-items: center;
+  gap: 21px;
+  margin-top: 13px;
+}
+
+.roc .line-chart {
+  flex: none;
+  width: 142px;
+  margin: 0;
+}
+
+.cards .auc {
+  margin: 0;
+  font-size: var(--size-small);
+}
+
+.auc strong {
+  display: block;
+  font: 400 var(--size-display) / 1 var(--font-display);
+  letter-spacing: -.02em;
+  text-shadow: 0 1px rgba(255, 255, 255, .5);
+}
+
+.auc span {
+  display: block;
+  margin: 2px 0 8px;
+  font-weight: 600;
+  letter-spacing: .06em;
 }
 
 /* ----- Heatmap viewer ----- */
@@ -862,6 +1161,10 @@ main {
 
   .label-photo {
     contain: none;
+  }
+
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .label-photo .photo {

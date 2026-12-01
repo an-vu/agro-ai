@@ -3,7 +3,7 @@
 This method is responsible for the inner workings of the different web pages in this application.
 """
 from flask import render_template, session, request, redirect, url_for, jsonify
-from app import app, backbone, classifier
+from app import app, backbone, charts, classifier, reports
 from app.images import dataset_labels, display_file, display_path, is_known
 from flask_wtf import FlaskForm
 from wtforms import RadioField, SubmitField
@@ -69,20 +69,28 @@ def train_model():
     return model
 
 def finish_round():
-    """Train on the round's labels and record how the model now does on the test photos.
+    """Train on the round's labels, record how the model now does on the test photos,
+    and save the round's report (app/reports.py).
 
     Runs once per round, when the last label is submitted, so reloading the
     results page never trains again.
     """
     model = train_model()
-    accuracy, loss = classifier.evaluate(model, session['x_test'], session['y_test'])
-    session['last_round'] = {'accuracy': f'{accuracy * 100:.1f}%', 'loss': f'{loss:.3f}'}
-    session['history'] = session.get('history', []) + [session['last_round']['accuracy']]
+    probs = classifier.unhealthy_probability(model, session['x_test'])
+    report = reports.build(probs, session['x_test'], session['y_test'],
+                           session['x_user'], session['y_user'], dataset_labels())
+    session['history'] = session.get('history', []) + [report['accuracy']]
+    session['last_round'] = {'accuracy': report['accuracy'], 'matrix': report['matrix']}
+    report.update(round=len(session['history']), chart=accuracy_chart(), model_id=session['model_id'])
+    reports.save(report, model_path())
 
 def accuracy_chart():
-    """Accuracy after each round as (round, percent) pairs for the bar chart, the last 8 rounds."""
+    """Accuracy before the user's labels, then after each of the last 7 rounds, as
+    (bar label, title, percent) for the bar chart."""
     history = session.get('history', [])
-    return [(i + 1, float(value.rstrip('%'))) for i, value in enumerate(history)][-8:]
+    rounds = [(str(i + 1), f'Round {i + 1}', value) for i, value in enumerate(history)][-7:]
+    bars = [('Start', 'Before your labels', session['baseline'])] if 'baseline' in session else []
+    return [(label, title, float(value.rstrip('%'))) for label, title, value in bars + rounds]
 
 def next_batch():
     """Pick the next images to label and remove them from the unlabeled pool.
@@ -126,14 +134,17 @@ def home():
     session['x_train'], session['x_test'], _, session['y_test'] = train_test_split(
         names, [labels[n] for n in names], test_size=0.1, random_state=int(time.time()))
 
-    # step 2 - start this session's model from the dataset's labels
+    # step 2 - start this session's model from the dataset's labels, and note its
+    # accuracy as the chart's first bar, from before any of the user's labels
     os.makedirs(MODELS_DIR, exist_ok=True)
     prune_old_models()
+    reports.prune()
     session['model_id'] = uuid.uuid4().hex
-    train_model()
+    model = train_model()
+    session['baseline'] = f"{classifier.accuracy(model, session['x_test'], session['y_test']) * 100:.1f}%"
 
     hero = [(image_url(name), label) for name, label in HERO_PHOTOS]
-    return render_template('index.html', hero=hero, batch_size=BATCH_SIZE)
+    return render_template('index.html', hero=hero, batch_size=BATCH_SIZE, last_report=reports.load())
 
 @app.route('/about')
 def about():
@@ -210,7 +221,7 @@ def intermediate():
     unhealthy = [image_url(img) for img, label in last_round if str(label) == '1']
 
     return render_template('intermediate.html', accuracy=session['last_round']['accuracy'],
-                           loss=session['last_round']['loss'], round_num=len(session['history']),
+                           matrix=session['last_round']['matrix'], round_num=len(session['history']),
                            chart=accuracy_chart(), num_test=len(session['x_test']),
                            healthy=healthy, unhealthy=unhealthy)
 
@@ -245,7 +256,29 @@ def final():
     return render_template('final.html', accuracy=f'{accuracy * 100:.1f}%', num_test=len(x_test),
                            num_dataset=len(session['x_train']), num_labels=len(user_data), num_healthy=num_healthy,
                            num_unhealthy=len(user_data) - num_healthy, recent=recent, chart=accuracy_chart(),
-                           predicted_healthy=predicted_healthy, predicted_unhealthy=predicted_unhealthy)
+                           predicted_healthy=predicted_healthy, predicted_unhealthy=predicted_unhealthy,
+                           matrix=reports.right_and_wrong(y_test, preds), has_report='history' in session)
+
+@app.route('/report')
+def report():
+    """This browser's latest report, saved at the end of its last round (app/reports.py).
+
+    It opens from the home page too, after the session has started over, so it
+    reads only the saved report, never the session's model.
+    """
+    saved = reports.load()
+    if saved is None:
+        return redirect(url_for('home'))
+
+    # Whether the report is on the session in progress, which sets where its buttons go
+    live = has_model() and saved['model_id'] == session['model_id']
+    mistakes = [(image_url(m['name']), m['said'], m['sure']) for m in saved['mistakes']]
+    disagreements = [(image_url(d['name']), d['yours'], d['dataset']) for d in saved['disagreements']]
+    featured = saved['featured'] and {'url': image_url(saved['featured']['name']), 'sure': saved['featured']['sure']}
+
+    return render_template('report.html', report=saved, live=live, mistakes=mistakes,
+                           disagreements=disagreements, featured=featured,
+                           accuracy_line=charts.accuracy_line(saved['chart']), roc=charts.roc_line(saved['roc']))
 
 _network = None
 
@@ -258,19 +291,28 @@ def network():
 
 @app.route('/gradcam', methods=['POST'])
 def gradcam():
-    if not has_model():
+    data = request.get_json(silent=True) or {}
+
+    # The report page asks for its saved model's heatmap; the results page, the session's
+    if data.get('source') == 'report':
+        model_file = reports.model_file()
+        if not model_file:
+            return jsonify({'error': 'No saved report. Finish a round of labels first.'}), 400
+    elif has_model():
+        model_file = model_path()
+    else:
         return jsonify({'error': 'No training session. Start again from the home page.'}), 400
 
-    imgName = (request.get_json(silent=True) or {}).get('image_path', '').split('/')[-1]
+    imgName = data.get('image_path', '').split('/')[-1]
     if not is_known(imgName):
         return jsonify({'error': 'Unknown image.'}), 400
     imgPath = display_path(imgName)
 
-    # The network's feature grid for this photo, weighted by this session's model.
-    # It's returned inline rather than saved to static/, so two sessions looking at
-    # the same image never overwrite each other's heatmap.
+    # The network's feature grid for this photo, weighted by the model. It's returned
+    # inline rather than saved to static/, so two sessions looking at the same image
+    # never overwrite each other's heatmap.
     feature_maps = network().predict(backbone.load_pixels(imgPath)[None], verbose=0)[0]
-    hmpArr = classifier.heatmap(classifier.load(model_path()), feature_maps).astype(np.float32)
+    hmpArr = classifier.heatmap(classifier.load(model_file), feature_maps).astype(np.float32)
     return jsonify({'gradcam_url': overlay_heatmap(imgPath, hmpArr)})
 
 def overlay_heatmap(imgPath, hmpArr, alpha=0.4, max_side=800):

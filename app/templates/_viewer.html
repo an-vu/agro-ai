@@ -1,0 +1,19 @@
+{# The heatmap viewer: clicking anything with data-image opens that photo next to a heatmap
+   of where the model looked (main.js). `source` picks the model that draws it: "session"
+   for the session in progress, "report" for the saved report's. #}
+<dialog class="viewer" id="viewer" data-source="{{ source }}">
+  <div class="viewer-title">
+    <span id="viewerCaption"></span>
+    <button class="button" type="button" data-close>{{ sf('xmark') }}Close</button>
+  </div>
+  <div class="viewer-images">
+    <figure>
+      <img class="photo" id="viewerPhoto" alt="The photo">
+      <figcaption>Photo</figcaption>
+    </figure>
+    <figure>
+      <img class="photo" id="viewerHeatmap" alt="Heatmap of where the model looked">
+      <figcaption>Where the model looked: warmer colors mattered more to its prediction.</figcaption>
+    </figure>
+  </div>
+</dialog>

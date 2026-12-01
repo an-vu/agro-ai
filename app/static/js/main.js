@@ -18,8 +18,10 @@ if (board) {
   window.addEventListener('resize', fitBoard);
 }
 
-// FINAL.HTML: clicking a thumbnail opens it next to its Grad-CAM heatmap,
+// RESULTS AND REPORT: clicking a thumbnail opens it next to its Grad-CAM heatmap,
 // which highlights the parts of the photo that drove the model's prediction.
+// The viewer's data-source says whose model draws it: the session's, or the
+// saved report's.
 const viewer = document.getElementById('viewer');
 
 if (viewer) {
@@ -27,27 +29,32 @@ if (viewer) {
   const heatmap = document.getElementById('viewerHeatmap');
   const caption = document.getElementById('viewerCaption');
 
+  // Ask the server to draw a photo's heatmap, then show it in the given image
+  const showHeatmap = (imagePath, img) =>
+    fetch('/gradcam', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image_path: imagePath, source: viewer.dataset.source })
+    })
+      .then(response => response.json())
+      .then(data => {
+        if (data.error) throw new Error(data.error);
+        img.src = data.gradcam_url;
+      })
+      .catch(error => console.error('Grad-CAM failed:', error));
+
   document.querySelectorAll('[data-image]').forEach(button => {
     button.addEventListener('click', () => {
-      const imagePath = button.dataset.image;
-      photo.src = imagePath;
+      photo.src = button.dataset.image;
       heatmap.removeAttribute('src');
       caption.textContent = button.dataset.caption;
       viewer.showModal();
-
-      fetch('/gradcam', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image_path: imagePath })
-      })
-        .then(response => response.json())
-        .then(data => {
-          if (data.error) throw new Error(data.error);
-          heatmap.src = data.gradcam_url;
-        })
-        .catch(error => console.error('Grad-CAM failed:', error));
+      showHeatmap(button.dataset.image, heatmap);
     });
   });
+
+  // REPORT.HTML: the photo pinned up as "Where it looked" turns into its heatmap
+  document.querySelectorAll('img[data-heatmap]').forEach(img => showHeatmap(img.dataset.heatmap, img));
 
   viewer.querySelector('[data-close]').addEventListener('click', () => viewer.close());
 

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Report · Scarecrow{% endblock %}
+
+{% block content %}
+
+{% set matrix = report.matrix %}
+<section class="corkboard">
+  <div class="cork board-grid">
+    <div class="note pinned intro tilt-left">
+      <a class="brand" href="{{ url_for('home') }}"><span class="logo">{{ sf('camera.macro') }}</span>Scarecrow</a>
+      <p class="eyebrow">Report after round {{ report.round }}</p>
+      <h1>{{ mistakes|length }} {{ 'mistake' if mistakes|length == 1 else 'mistakes' }}</h1>
+      <p class="lead">On {{ report.num_test }} test photos it never saw, after {{ report.num_labels }} of your labels.</p>
+      {# Each score's number above its name; unhealthy is the class it's looking for #}
+      <dl class="metrics">
+        <div title="The share of test photos it labeled right"><dt>Accuracy</dt><dd>{{ report.accuracy }}</dd></div>
+        <div title="Of the leaves it called unhealthy, the share that were"><dt>Precision</dt><dd>{{ report.precision }}</dd></div>
+        <div title="Of the unhealthy leaves, the share it caught"><dt>Recall</dt><dd>{{ report.recall }}</dd></div>
+        <div title="Area under the ROC curve: 1.0 is perfect, 0.5 a coin flip"><dt>AUC</dt><dd>{{ report.auc }}</dd></div>
+      </dl>
+      <div class="actions">
+        {% if live %}
+        <a class="button primary" href="{{ url_for('label') }}">{{ sf('plus') }}Label 10 more</a>
+        <a class="button" href="{{ url_for('final') }}">{{ sf('chart.bar.fill') }}Results</a>
+        {% else %}
+        <a class="button primary" href="{{ url_for('label') }}">{{ sf('play.fill') }}Start</a>
+        <a class="button" href="{{ url_for('home') }}">{{ sf('chevron.left') }}Back</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="pair scrolls">
+      {# Its surest right call of unhealthy, shown as its heatmap: main.js swaps the photo
+         for the heatmap once the server has drawn it #}
+      <article class="note pinned tilt-right looked">
+        <h3>{{ sf('eye.fill') }}Where it looked</h3>
+        {% if featured %}
+        <button class="thumb-button featured" type="button" data-image="{{ featured.url }}"
+                data-caption="Unhealthy, {{ featured.sure }} sure, and right">
+          <img class="photo" src="{{ featured.url }}" data-heatmap="{{ featured.url }}"
+               alt="Heatmap of where the model looked on an unhealthy leaf">
+        </button>
+        <p class="heat-scale" aria-hidden="true"><span>Less</span><span class="scale"></span><span>More</span></p>
+        <p>Its surest unhealthy call, {{ featured.sure }} sure. Warmer colors drove the call.</p>
+        {% else %}
+        <p class="empty">It called none of the test photos unhealthy correctly.</p>
+        {% endif %}
+      </article>
+
+      {# Surest first: a confident mistake says more than a coin flip #}
+      <article class="note pinned thumbs-note tilt-left">
+        <h3>Mistakes <span class="count">{{ mistakes|length }}, surest first</span></h3>
+        <div class="thumb-grid">
+          {% for url, said, sure in mistakes %}
+          {% set caption = 'Said ' ~ said ~ ', ' ~ sure ~ ' sure. The dataset says ' ~ ('unhealthy' if said == 'healthy' else 'healthy') ~ '.' %}
+          <button class="thumb-button" type="button" data-image="{{ url }}" data-caption="{{ caption }}">
+            <figure class="thumb">
+              <img src="{{ url }}" alt="{{ caption }}" loading="lazy">
+              <figcaption><span class="tag {{ said }}">Said {{ said }}, {{ sure }}</span></figcaption>
+            </figure>
+          </button>
+          {% else %}
+          <p class="empty">It got every test photo right.</p>
+          {% endfor %}
+        </div>
+        <div class="disagreed">
+          <h3>{{ sf('bubble.left.and.exclamationmark.bubble.right.fill') }}You disagreed <span class="count">{{ disagreements|length }} of {{ report.num_labels }} labels</span></h3>
+          {% if disagreements %}
+          <div class="mini-thumbs">
+            {% for url, yours, dataset in disagreements[:4] %}
+            {% set caption = 'You said ' ~ yours ~ '. The dataset says ' ~ dataset ~ '.' %}
+            <button class="thumb-button" type="button" data-image="{{ url }}" data-caption="{{ caption }}">
+              <img src="{{ url }}" alt="{{ caption }}" loading="lazy">
+            </button>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p>You agreed with the dataset on every label.</p>
+          {% endif %}
+        </div>
+      </article>
+    </div>
+
+    <div class="cards">
+      <article class="sticky pinned tilt-right">
+        <h3>{{ sf('chart.line.uptrend.xyaxis') }}Accuracy by round</h3>
+        {% set c = accuracy_line %}
+        <svg class="line-chart" viewBox="0 0 {{ c.width }} {{ c.height }}" role="img" aria-label="Accuracy before your labels and after each round">
+          <defs>
+            <linearGradient id="accuracyFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#486f9e" stop-opacity=".35"/>
+              <stop offset="1" stop-color="#486f9e" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          {% for g in c.grid %}
+          <line class="grid" x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ g.y }}" y2="{{ g.y }}"/>
+          <text class="axis" x="{{ c.left - 6 }}" y="{{ g.y + 3.5 }}" text-anchor="end">{{ g.label }}</text>
+          {% endfor %}
+          <path class="area" d="{{ c.area }}" fill="url(#accuracyFill)"/>
+          <path class="line" d="{{ c.line }}"/>
+          {% for p in c.points %}
+          <g class="{{ 'start' if loop.first else 'last' if loop.last else '' }}">
+            <title>{{ p.title }}: {{ p.value }}%</title>
+            <circle cx="{{ p.x }}" cy="{{ p.y }}" r="{{ 5 if loop.last else 4 }}"/>
+            <text class="value" x="{{ p.x }}" y="{{ p.y - 9 }}" text-anchor="middle">{{ p.value|round|int }}%</text>
+            <text class="axis" x="{{ p.x }}" y="{{ c.bottom + 15 }}" text-anchor="middle">{{ p.label }}</text>
+          </g>
+          {% endfor %}
+        </svg>
+      </article>
+      <article class="note pinned tilt-left">
+        <h3>{{ sf('square.grid.2x2.fill') }}Right and wrong</h3>
+        {% include "_matrix.html" %}
+      </article>
+      <article class="kraft pinned tilt-right">
+        <h3>{{ sf('chart.xyaxis.line') }}ROC curve</h3>
+        <div class="roc">
+          <svg class="line-chart" viewBox="0 0 {{ roc.inset + roc.size + 2 }} {{ roc.size + roc.inset }}" role="img"
+               aria-label="ROC curve: unhealthy leaves caught against healthy leaves falsely flagged">
+            <defs>
+              <linearGradient id="rocFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#486f9e" stop-opacity=".3"/>
+                <stop offset="1" stop-color="#486f9e" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <rect class="frame" x="{{ roc.inset }}" y="0" width="{{ roc.size }}" height="{{ roc.size }}"/>
+            {% for f in [0.25, 0.5, 0.75] %}
+            <line class="grid" x1="{{ roc.inset + f * roc.size }}" x2="{{ roc.inset + f * roc.size }}" y1="0" y2="{{ roc.size }}"/>
+            <line class="grid" x1="{{ roc.inset }}" x2="{{ roc.inset + roc.size }}" y1="{{ f * roc.size }}" y2="{{ f * roc.size }}"/>
+            {% endfor %}
+            <line class="chance" x1="{{ roc.inset }}" y1="{{ roc.size }}" x2="{{ roc.inset + roc.size }}" y2="0"/>
+            <path class="area" d="{{ roc.area }}" fill="url(#rocFill)"/>
+            <path class="line" d="{{ roc.line }}"/>
+            <text class="axis" x="{{ roc.inset + roc.size / 2 }}" y="{{ roc.size + 12 }}" text-anchor="middle">False alarms</text>
+            <text class="axis" transform="translate(10 {{ roc.size / 2 }}) rotate(-90)" text-anchor="middle">Caught</text>
+          </svg>
+          <p class="auc"><strong>{{ report.auc }}</strong><span>AUC</span>1.0 is perfect, 0.5 a coin flip.</p>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+{% set source = 'report' %}
+{% include "_viewer.html" %}
+
+{% endblock %}

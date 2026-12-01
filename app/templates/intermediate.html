@@ -38,8 +38,8 @@
         {% include "_chart.html" %}
       </article>
       <article class="note pinned tilt-left">
-        <h3>{{ sf('gearshape.2.fill') }}Loss {{ loss }}</h3>
-        <p>How far off the model's confidence was on the test photos. Lower is better.</p>
+        <h3>{{ sf('square.grid.2x2.fill') }}Right and wrong<a class="more" href="{{ url_for('report') }}">Report</a></h3>
+        {% include "_matrix.html" %}
       </article>
       <article class="kraft pinned tilt-right">
         <h3>{{ sf('brain.head.profile') }}Next round</h3>

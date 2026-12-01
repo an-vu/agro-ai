@@ -31,6 +31,11 @@ SYMBOLS = {
     'gearshape.2.fill': 0x10094F,
     'photo.on.rectangle.angled': 0x1008F5,
     'hammer.fill': 0x100645,
+    'list.clipboard.fill': 0x10155D,
+    'square.grid.2x2.fill': 0x100688,
+    'bubble.left.and.exclamationmark.bubble.right.fill': 0x1010D3,
+    'chart.line.uptrend.xyaxis': 0x100441,
+    'chart.xyaxis.line': 0x1010A5,
 }
 
 _cache = {}

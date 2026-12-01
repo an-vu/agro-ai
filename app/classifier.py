@@ -8,7 +8,6 @@ counting USER_WEIGHT times as much, so their answers move the model.
 import joblib
 import numpy as np
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import log_loss
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
@@ -30,11 +29,9 @@ def unhealthy_probability(model, names):
     return model.predict_proba(load_features(names))[:, 1]
 
 
-def evaluate(model, names, labels):
-    """Accuracy (0 to 1) and log loss on the named photos."""
-    probs = unhealthy_probability(model, names)
-    labels = np.asarray(labels)
-    return float(((probs >= 0.5) == labels).mean()), float(log_loss(labels, probs, labels=[0, 1]))
+def accuracy(model, names, labels):
+    """The share of the named photos the model labels correctly, 0 to 1."""
+    return float(((unhealthy_probability(model, names) >= 0.5) == np.asarray(labels)).mean())
 
 
 def heatmap(model, feature_maps):

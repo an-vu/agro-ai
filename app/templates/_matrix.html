@@ -1,0 +1,27 @@
+{# Right and wrong by class, shaded like a heatmap: each cell is as deep a blue as its share
+   of its row, so the right calls on the diagonal are the darkest. Rows are the dataset's
+   label, columns what the model said.
+   Needs `matrix`: [[healthy said healthy, healthy said unhealthy],
+                    [unhealthy said healthy, unhealthy said unhealthy]]. #}
+{% set outcomes = [['Right', 'False alarms'], ['Missed', 'Right']] %}
+<table class="matrix">
+  <thead>
+    <tr><td></td><th scope="col">Said healthy</th><th scope="col">Said unhealthy</th></tr>
+  </thead>
+  <tbody>
+    {% for actual in ['healthy', 'unhealthy'] %}
+    {% set row = loop.index0 %}
+    {% set total = matrix[row]|sum %}
+    <tr>
+      <th scope="row"><span class="tag {{ actual }}">{{ actual|capitalize }}</span></th>
+      {% for count in matrix[row] %}
+      {% set share = count / total if total else 0 %}
+      <td class="{{ 'deep' if share >= 0.5 }}" style="--share: {{ '%.2f'|format(share) }}">
+        <strong>{{ count }}</strong>
+        <span>{{ outcomes[row][loop.index0] }}</span>
+      </td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>

@@ -10,7 +10,7 @@
       <a class="brand" href="{{ url_for('home') }}"><span class="logo">{{ sf('camera.macro') }}</span>Scarecrow</a>
       <p class="eyebrow">Results</p>
       <h1>{{ accuracy }} accurate</h1>
-      <p class="lead">Learned from {{ num_dataset }} dataset labels plus {{ num_labels }} of yours, tested on {{ num_test }} photos it never saw.</p>
+      <p class="lead">Learned from {{ num_dataset }} dataset labels plus {{ num_labels }} of yours, tested on {{ num_test }} photos it never saw. Click a photo to see where it looked.</p>
       <div class="actions">
         <a class="button primary" href="{{ url_for('label') }}">{{ sf('plus') }}Label 10 more</a>
         <a class="button" href="{{ url_for('home') }}">{{ sf('arrow.counterclockwise') }}Start over</a>
@@ -58,28 +58,14 @@
         {% include "_chart.html" %}
       </article>
       <article class="kraft pinned tilt-right">
-        <h3>{{ sf('eye.fill') }}Where it looked</h3>
-        <p>Click any photo to see a heatmap of the parts that drove the model's prediction.</p>
+        <h3>{{ sf('square.grid.2x2.fill') }}Right and wrong{% if has_report %}<a class="more" href="{{ url_for('report') }}">Report</a>{% endif %}</h3>
+        {% include "_matrix.html" %}
       </article>
     </div>
   </div>
 </section>
 
-<dialog class="viewer" id="viewer">
-  <div class="viewer-title">
-    <span id="viewerCaption"></span>
-    <button class="button" type="button" data-close>{{ sf('xmark') }}Close</button>
-  </div>
-  <div class="viewer-images">
-    <figure>
-      <img class="photo" id="viewerPhoto" alt="The photo">
-      <figcaption>Photo</figcaption>
-    </figure>
-    <figure>
-      <img class="photo" id="viewerHeatmap" alt="Heatmap of where the model looked">
-      <figcaption>Where the model looked: warmer colors mattered more to its prediction.</figcaption>
-    </figure>
-  </div>
-</dialog>
+{% set source = 'session' %}
+{% include "_viewer.html" %}
 
 {% endblock %}

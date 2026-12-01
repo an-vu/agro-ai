@@ -1,9 +1,10 @@
-{# Accuracy after each round as glossy bars, the latest in a deeper blue. Needs `chart`: (round, percent) pairs. #}
-<ol class="chart" aria-label="Accuracy after each round">
-  {% for round, percent in chart %}
-  <li style="--value: {{ percent }}" title="Round {{ round }}: {{ percent }}%">
-    <span class="bar"></span>
-    <span class="chart-label">{{ percent|round|int }}%</span>
+{# Accuracy as glossy bars: silver before the user's labels, then blue for each round, the
+   latest deeper. Needs `chart`: (bar label, title, percent) triples. #}
+<ol class="chart" aria-label="Accuracy before your labels and after each round">
+  {% for label, title, percent in chart %}
+  <li style="--value: {{ percent }}" title="{{ title }}: {{ percent }}%"{% if label == 'Start' %} class="start"{% endif %}>
+    <span class="bar"><span class="chart-value">{{ percent|round|int }}%</span></span>
+    <span class="chart-label">{{ label }}</span>
   </li>
   {% endfor %}
 </ol>
